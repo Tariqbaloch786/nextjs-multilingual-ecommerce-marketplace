@@ -1,0 +1,386 @@
+{
+  "attributes": {
+    "color": "Цвет",
+    "size": "Размер",
+    "material": "Материал",
+    "season": "Сезон",
+    "fit": "Крой",
+    "storage": "Встроенная память",
+    "ram": "Оперативная память",
+    "screen-size": "Диагональ экрана",
+    "battery": "Аккумулятор",
+    "connectivity": "Подключение"
+  },
+  "attributeValues": {
+    "season": {
+      "spring-summer": "Весна/Лето",
+      "autumn-winter": "Осень/Зима",
+      "all-season": "Всесезонный"
+    },
+    "fit": {
+      "regular": "Прямой",
+      "slim": "Приталенный",
+      "relaxed": "Свободный",
+      "oversized": "Оверсайз"
+    },
+    "connectivity": {
+      "bluetooth": "Bluetooth",
+      "wifi": "Wi-Fi",
+      "usb-c": "USB-C",
+      "5g": "5G",
+      "nfc": "NFC",
+      "hdmi": "HDMI"
+    }
+  },
+  "units": {
+    "gb": "{n} ГБ",
+    "tb": "{n} ТБ",
+    "mah": "{n} мА·ч",
+    "inch": "{n}\""
+  },
+  "categories": {
+    "clothing": { "name": "Одежда", "slug": "odezhda" },
+    "clothing-women": { "name": "Женщинам", "slug": "zhenshchinam" },
+    "clothing-women-dresses": { "name": "Платья", "slug": "platya" },
+    "clothing-women-tops": { "name": "Топы и футболки", "slug": "topy" },
+    "clothing-women-jeans": { "name": "Джинсы и брюки", "slug": "dzhinsy" },
+    "clothing-women-jackets": { "name": "Верхняя одежда", "slug": "verkhnyaya-odezhda" },
+    "clothing-women-sportswear": { "name": "Спортивная одежда", "slug": "sportivnaya-odezhda" },
+    "clothing-women-underwear": { "name": "Бельё и одежда для сна", "slug": "belyo" },
+    "clothing-men": { "name": "Мужчинам", "slug": "muzhchinam" },
+    "clothing-men-tshirts": { "name": "Футболки и поло", "slug": "futbolki" },
+    "clothing-men-shirts": { "name": "Рубашки", "slug": "rubashki" },
+    "clothing-men-jeans": { "name": "Джинсы и брюки", "slug": "dzhinsy" },
+    "clothing-men-jackets": { "name": "Верхняя одежда", "slug": "verkhnyaya-odezhda" },
+    "clothing-men-sportswear": { "name": "Спортивная одежда", "slug": "sportivnaya-odezhda" },
+    "clothing-men-underwear": { "name": "Нижнее бельё", "slug": "nizhnee-belyo" },
+    "clothing-kids": { "name": "Детям", "slug": "detyam" },
+    "clothing-kids-girls": { "name": "Девочкам", "slug": "devochkam" },
+    "clothing-kids-boys": { "name": "Мальчикам", "slug": "malchikam" },
+    "clothing-kids-baby": { "name": "Малышам (0–2)", "slug": "malysham" },
+    "clothing-kids-school": { "name": "Школьная форма", "slug": "shkolnaya-forma" },
+    "clothing-shoes": { "name": "Обувь", "slug": "obuv" },
+    "clothing-shoes-women": { "name": "Женская обувь", "slug": "zhenskaya" },
+    "clothing-shoes-men": { "name": "Мужская обувь", "slug": "muzhskaya" },
+    "clothing-shoes-kids": { "name": "Детская обувь", "slug": "detskaya" },
+    "clothing-shoes-sneakers": { "name": "Кроссовки", "slug": "krossovki" },
+    "clothing-shoes-boots": { "name": "Ботинки и сапоги", "slug": "botinki" },
+    "clothing-accessories": { "name": "Аксессуары", "slug": "aksessuary" },
+    "clothing-accessories-bags": { "name": "Сумки", "slug": "sumki" },
+    "clothing-accessories-belts": { "name": "Ремни", "slug": "remni" },
+    "clothing-accessories-hats": { "name": "Головные уборы", "slug": "golovnye-ubory" },
+    "clothing-accessories-scarves": { "name": "Шарфы", "slug": "sharfy" },
+    "clothing-accessories-sunglasses": { "name": "Солнцезащитные очки", "slug": "ochki" },
+    "clothing-accessories-watches": { "name": "Часы", "slug": "chasy" },
+    "electronics": { "name": "Электроника", "slug": "elektronika" },
+    "electronics-phones": { "name": "Смартфоны и планшеты", "slug": "smartfony-i-planshety" },
+    "electronics-phones-smartphones": { "name": "Смартфоны", "slug": "smartfony" },
+    "electronics-phones-tablets": { "name": "Планшеты", "slug": "planshety" },
+    "electronics-phones-cases": { "name": "Чехлы и защитные стёкла", "slug": "chekhly" },
+    "electronics-phones-chargers": { "name": "Зарядные устройства и кабели", "slug": "zaryadnye-ustroystva" },
+    "electronics-phones-power-banks": { "name": "Внешние аккумуляторы", "slug": "vneshnie-akkumulyatory" },
+    "electronics-computers": { "name": "Ноутбуки и компьютеры", "slug": "noutbuki-i-kompyutery" },
+    "electronics-computers-laptops": { "name": "Ноутбуки", "slug": "noutbuki" },
+    "electronics-computers-desktops": { "name": "Настольные компьютеры", "slug": "nastolnye-kompyutery" },
+    "electronics-computers-monitors": { "name": "Мониторы", "slug": "monitory" },
+    "electronics-computers-peripherals": { "name": "Клавиатуры и мыши", "slug": "klaviatury-i-myshi" },
+    "electronics-computers-storage": { "name": "Накопители (SSD, HDD, USB)", "slug": "nakopiteli" },
+    "electronics-audio": { "name": "Аудио", "slug": "audio" },
+    "electronics-audio-headphones": { "name": "Наушники", "slug": "naushniki" },
+    "electronics-audio-speakers": { "name": "Портативные колонки", "slug": "portativnye-kolonki" },
+    "electronics-audio-soundbars": { "name": "Саундбары", "slug": "saundbary" },
+    "electronics-audio-microphones": { "name": "Микрофоны", "slug": "mikrofony" },
+    "electronics-tv": { "name": "ТВ и видео", "slug": "tv-i-video" },
+    "electronics-tv-televisions": { "name": "Телевизоры", "slug": "televizory" },
+    "electronics-tv-projectors": { "name": "Проекторы", "slug": "proektory" },
+    "electronics-tv-streaming": { "name": "ТВ-приставки и медиаплееры", "slug": "tv-pristavki" },
+    "electronics-tv-mounts": { "name": "Кронштейны для ТВ", "slug": "kronshteyny" },
+    "electronics-gaming": { "name": "Гейминг", "slug": "geyming" },
+    "electronics-gaming-consoles": { "name": "Игровые приставки", "slug": "igrovye-pristavki" },
+    "electronics-gaming-controllers": { "name": "Геймпады и аксессуары", "slug": "geympady" },
+    "electronics-gaming-headsets": { "name": "Игровые гарнитуры", "slug": "igrovye-garnitury" },
+    "electronics-gaming-chairs": { "name": "Игровые кресла", "slug": "igrovye-kresla" },
+    "electronics-smart-home": { "name": "Умный дом и бытовая техника", "slug": "umnyy-dom" },
+    "electronics-smart-home-speakers": { "name": "Умные колонки", "slug": "umnye-kolonki" },
+    "electronics-smart-home-cameras": { "name": "Камеры видеонаблюдения", "slug": "kamery" },
+    "electronics-smart-home-lighting": { "name": "Умное освещение", "slug": "umnoe-osveshchenie" },
+    "electronics-smart-home-vacuums": { "name": "Роботы-пылесосы", "slug": "roboty-pylesosy" },
+    "electronics-smart-home-kitchen": { "name": "Техника для кухни", "slug": "tekhnika-dlya-kukhni" },
+    "electronics-wearables": { "name": "Носимые устройства", "slug": "nosimye-ustroystva" },
+    "electronics-wearables-smartwatches": { "name": "Смарт-часы", "slug": "smart-chasy" },
+    "electronics-wearables-bands": { "name": "Фитнес-браслеты", "slug": "fitnes-braslety" },
+    "electronics-wearables-vr": { "name": "VR-шлемы", "slug": "vr-shlemy" }
+  },
+  "productTypes": {
+    "dress": { "name": "Платье", "slug": "platye" },
+    "evening-dress": { "name": "Вечернее платье", "slug": "vechernee-platye" },
+    "womens-tshirt": { "name": "Женская футболка", "slug": "zhenskaya-futbolka" },
+    "blouse": { "name": "Блузка", "slug": "bluzka" },
+    "womens-jeans": { "name": "Женские джинсы", "slug": "zhenskie-dzhinsy" },
+    "womens-trousers": { "name": "Женские брюки", "slug": "zhenskie-bryuki" },
+    "womens-jacket": { "name": "Женская куртка", "slug": "zhenskaya-kurtka" },
+    "coat": { "name": "Пальто", "slug": "palto" },
+    "leggings": { "name": "Леггинсы", "slug": "legginsy" },
+    "sports-bra": { "name": "Спортивный топ", "slug": "sportivnyy-top" },
+    "bra": { "name": "Бюстгальтер", "slug": "byustgalter" },
+    "pyjamas": { "name": "Пижама", "slug": "pizhama" },
+    "mens-tshirt": { "name": "Мужская футболка", "slug": "muzhskaya-futbolka" },
+    "polo": { "name": "Поло", "slug": "polo" },
+    "mens-shirt": { "name": "Мужская рубашка", "slug": "muzhskaya-rubashka" },
+    "mens-jeans": { "name": "Мужские джинсы", "slug": "muzhskie-dzhinsy" },
+    "chinos": { "name": "Брюки чинос", "slug": "bryuki-chinos" },
+    "mens-jacket": { "name": "Мужская куртка", "slug": "muzhskaya-kurtka" },
+    "puffer-jacket": { "name": "Пуховик", "slug": "pukhovik" },
+    "tracksuit": { "name": "Спортивный костюм", "slug": "sportivnyy-kostyum" },
+    "sports-tshirt": { "name": "Спортивная футболка", "slug": "sportivnaya-futbolka" },
+    "boxers": { "name": "Трусы-боксеры", "slug": "trusy-boksery" },
+    "socks-pack": { "name": "Набор носков (3 пары)", "slug": "nabor-noskov-3-pary" },
+    "girls-dress": { "name": "Платье для девочки", "slug": "platye-dlya-devochki" },
+    "boys-hoodie": { "name": "Худи для мальчика", "slug": "khudi-dlya-malchika" },
+    "boys-jeans": { "name": "Джинсы для мальчика", "slug": "dzhinsy-dlya-malchika" },
+    "baby-bodysuit": { "name": "Боди для малышей", "slug": "bodi-dlya-malyshey" },
+    "baby-romper": { "name": "Комбинезон для малышей", "slug": "kombinezon-dlya-malyshey" },
+    "school-shirt": { "name": "Школьная рубашка", "slug": "shkolnaya-rubashka" },
+    "school-trousers": { "name": "Школьные брюки", "slug": "shkolnye-bryuki" },
+    "heels": { "name": "Туфли на каблуке", "slug": "tufli-na-kabluke" },
+    "ballet-flats": { "name": "Балетки", "slug": "baletki" },
+    "oxford-shoes": { "name": "Туфли оксфорды", "slug": "tufli-oksfordy" },
+    "loafers": { "name": "Лоферы", "slug": "lofery" },
+    "kids-sneakers": { "name": "Детские кроссовки", "slug": "detskie-krossovki" },
+    "sneakers": { "name": "Кроссовки", "slug": "krossovki" },
+    "running-shoes": { "name": "Беговые кроссовки", "slug": "begovye-krossovki" },
+    "ankle-boots": { "name": "Ботильоны", "slug": "botilyony" },
+    "winter-boots": { "name": "Зимние ботинки", "slug": "zimnie-botinki" },
+    "handbag": { "name": "Сумка", "slug": "sumka" },
+    "backpack": { "name": "Рюкзак", "slug": "ryukzak" },
+    "leather-belt": { "name": "Кожаный ремень", "slug": "kozhanyy-remen" },
+    "baseball-cap": { "name": "Бейсболка", "slug": "beysbolka" },
+    "beanie": { "name": "Шапка бини", "slug": "shapka-bini" },
+    "scarf": { "name": "Шарф", "slug": "sharf" },
+    "sunglasses": { "name": "Солнцезащитные очки", "slug": "solntsezashchitnye-ochki" },
+    "wristwatch": { "name": "Наручные часы", "slug": "naruchnye-chasy" },
+    "smartphone": { "name": "Смартфон", "slug": "smartfon" },
+    "tablet": { "name": "Планшет", "slug": "planshet" },
+    "phone-case": { "name": "Чехол для телефона", "slug": "chekhol-dlya-telefona" },
+    "screen-protector": { "name": "Защитное стекло", "slug": "zashchitnoe-steklo" },
+    "charger": { "name": "Быстрое зарядное устройство", "slug": "bystroe-zaryadnoe-ustroystvo" },
+    "usb-cable": { "name": "Кабель USB-C", "slug": "kabel-usb-c" },
+    "power-bank": { "name": "Внешний аккумулятор", "slug": "vneshniy-akkumulyator" },
+    "laptop": { "name": "Ноутбук", "slug": "noutbuk" },
+    "gaming-laptop": { "name": "Игровой ноутбук", "slug": "igrovoy-noutbuk" },
+    "desktop-pc": { "name": "Настольный компьютер", "slug": "nastolnyy-kompyuter" },
+    "monitor": { "name": "Монитор", "slug": "monitor" },
+    "keyboard": { "name": "Клавиатура", "slug": "klaviatura" },
+    "mouse": { "name": "Беспроводная мышь", "slug": "besprovodnaya-mysh" },
+    "ssd": { "name": "SSD-накопитель", "slug": "ssd-nakopitel" },
+    "usb-flash-drive": { "name": "USB-флешка", "slug": "usb-fleshka" },
+    "external-hdd": { "name": "Внешний жёсткий диск", "slug": "vneshniy-zhyostkiy-disk" },
+    "headphones": { "name": "Наушники", "slug": "naushniki" },
+    "earbuds": { "name": "Беспроводные наушники", "slug": "besprovodnye-naushniki" },
+    "bluetooth-speaker": { "name": "Bluetooth-колонка", "slug": "bluetooth-kolonka" },
+    "soundbar": { "name": "Саундбар", "slug": "saundbar" },
+    "usb-microphone": { "name": "USB-микрофон", "slug": "usb-mikrofon" },
+    "tv": { "name": "Смарт-телевизор", "slug": "smart-televizor" },
+    "projector": { "name": "Проектор", "slug": "proektor" },
+    "streaming-stick": { "name": "ТВ-приставка", "slug": "tv-pristavka" },
+    "tv-mount": { "name": "Кронштейн для телевизора", "slug": "kronshteyn-dlya-televizora" },
+    "game-console": { "name": "Игровая приставка", "slug": "igrovaya-pristavka" },
+    "game-controller": { "name": "Геймпад", "slug": "geympad" },
+    "gaming-headset": { "name": "Игровая гарнитура", "slug": "igrovaya-garnitura" },
+    "gaming-chair": { "name": "Игровое кресло", "slug": "igrovoe-kreslo" },
+    "smart-speaker": { "name": "Умная колонка", "slug": "umnaya-kolonka" },
+    "security-camera": { "name": "Камера видеонаблюдения", "slug": "kamera-videonablyudeniya" },
+    "smart-bulb": { "name": "Умная лампа", "slug": "umnaya-lampa" },
+    "robot-vacuum": { "name": "Робот-пылесос", "slug": "robot-pylesos" },
+    "air-fryer": { "name": "Аэрогриль", "slug": "aerogril" },
+    "electric-kettle": { "name": "Электрочайник", "slug": "elektrochaynik" },
+    "smartwatch": { "name": "Смарт-часы", "slug": "smart-chasy" },
+    "fitness-band": { "name": "Фитнес-браслет", "slug": "fitnes-braslet" },
+    "vr-headset": { "name": "VR-шлем", "slug": "vr-shlem" }
+  },
+  "colors": {
+    "black": { "name": "Чёрный", "slug": "chyornyy" },
+    "white": { "name": "Белый", "slug": "belyy" },
+    "red": { "name": "Красный", "slug": "krasnyy" },
+    "blue": { "name": "Синий", "slug": "siniy" },
+    "navy": { "name": "Тёмно-синий", "slug": "tyomno-siniy" },
+    "green": { "name": "Зелёный", "slug": "zelyonyy" },
+    "beige": { "name": "Бежевый", "slug": "bezhevyy" },
+    "grey": { "name": "Серый", "slug": "seryy" },
+    "pink": { "name": "Розовый", "slug": "rozovyy" },
+    "yellow": { "name": "Жёлтый", "slug": "zhyoltyy" },
+    "brown": { "name": "Коричневый", "slug": "korichnevyy" },
+    "purple": { "name": "Фиолетовый", "slug": "fioletovyy" }
+  },
+  "sizes": {
+    "one-size": "Единый размер"
+  },
+  "materials": {
+    "cotton": "Хлопок",
+    "polyester": "Полиэстер",
+    "linen": "Лён",
+    "wool": "Шерсть",
+    "silk": "Шёлк",
+    "denim": "Деним",
+    "leather": "Кожа",
+    "nylon": "Нейлон",
+    "viscose": "Вискоза",
+    "elastane": "Эластан",
+    "canvas": "Канвас"
+  },
+  "brands": {
+    "nordvik": { "description": "Повседневная одежда, деним и верхняя одежда в скандинавском стиле, рассчитанные на холодное время года." },
+    "aurelia": { "description": "Женственные платья, блузки, бельё и туфли на каблуке с современным силуэтом." },
+    "kestrel": { "description": "Технологичная спортивная одежда, кроссовки и беговая обувь для тренировок и активного отдыха." },
+    "brisa": { "description": "Яркая детская одежда, базовые вещи для малышей, школьная форма и обувь для детей любого возраста." },
+    "velora": { "description": "Сумки, ремни, головные уборы, солнцезащитные очки и часы — завершающий штрих любого образа." },
+    "vireo": { "description": "Смартфоны, планшеты, носимые устройства и зарядные аксессуары с лаконичным дизайном и долгим временем работы без подзарядки." },
+    "orbita": { "description": "Ноутбуки, настольные компьютеры, мониторы и накопители для работы и развлечений." },
+    "terralux": { "description": "Наушники, колонки, саундбары и микрофоны, настроенные на насыщенный и детальный звук." },
+    "pulsar": { "description": "Игровые приставки, геймпады, гарнитуры, кресла, телевизоры и проекторы для полного погружения в игру." },
+    "lumen": { "description": "Умные колонки, камеры, освещение, роботы-пылесосы и техника для кухни, которые делают дом умнее." }
+  },
+  "sellers": {
+    "northline": {
+      "name": "Northline Trading",
+      "about": "Официальный дистрибьютор брендов Nordvik и Kestrel. Отправляем заказы с собственного склада в течение 24 часов."
+    },
+    "bazaar-direct": {
+      "name": "Bazaar Direct",
+      "about": "Тысячи товаров на каждый день по ценам маркетплейса. Отправляем заказы семь дней в неделю."
+    },
+    "techpoint": {
+      "name": "TechPoint",
+      "about": "Авторизованный продавец электроники: гарантия два года на каждое устройство."
+    },
+    "stylehub": {
+      "name": "StyleHub Outlet",
+      "about": "Модный аутлет: новинки каждую неделю и бесплатный возврат."
+    },
+    "gamezone": {
+      "name": "GameZone",
+      "about": "Игровые приставки, игры и игровые аксессуары в наличии. Заказы, оформленные до 15:00, отправляем в тот же день."
+    }
+  },
+  "banners": {
+    "autumn-fashion-sale": {
+      "title": "Осенняя распродажа одежды до −50%",
+      "subtitle": "Пальто, ботинки и трикотаж по лучшим ценам сезона."
+    },
+    "new-smartphones": {
+      "title": "Новые смартфоны уже в продаже",
+      "subtitle": "Флагманы Vireo с 5G, памятью 256 ГБ и двумя днями работы без подзарядки."
+    },
+    "headphones-sale": {
+      "title": "Наушники со скидкой до 50%",
+      "subtitle": "Беспроводные и полноразмерные наушники, игровые гарнитуры от Terralux."
+    },
+    "back-to-school": {
+      "title": "Снова в школу",
+      "subtitle": "Школьная форма, рюкзаки и детская обувь −30%."
+    },
+    "gaming-week": {
+      "title": "Неделя гейминга",
+      "subtitle": "Игровые приставки, геймпады и игровые кресла с бесплатной доставкой."
+    },
+    "strip-autumn-week": {
+      "title": "Осенняя неделя: новые скидки каждый день",
+      "subtitle": "Пальто, трикотаж и ботинки для холодного сезона."
+    },
+    "strip-tech-days": {
+      "title": "Дни техники: гаджеты со скидкой до −30%",
+      "subtitle": "Смартфоны, наушники и смарт-часы от ведущих брендов."
+    },
+    "sidebar-sneakers": {
+      "title": "Кроссовки на каждый день",
+      "subtitle": "Лёгкие и удобные пары для города, спортзала и долгих прогулок."
+    },
+    "sidebar-smart-home": {
+      "title": "Сделайте дом умным",
+      "subtitle": "Колонки, умное освещение и роботы-пылесосы, которые упрощают жизнь."
+    }
+  },
+  "pickupPoints": {
+    "central": {
+      "name": "Пункт выдачи «Центральный вокзал»",
+      "address": "Вокзальная пл., д. 12, центр города",
+      "hours": "Ежедневно 09:00–21:00"
+    },
+    "north-mall": {
+      "name": "Пункт выдачи «ТЦ Северный»",
+      "address": "Северный проспект, д. 45, ТЦ «Северный», 2-й этаж",
+      "hours": "Пн–Сб 10:00–22:00, Вс 10:00–20:00"
+    },
+    "riverside": {
+      "name": "Пункт выдачи «Заречье»",
+      "address": "ул. Набережная, д. 8, Заречье",
+      "hours": "Ежедневно 08:00–20:00"
+    }
+  },
+  "reviews": {
+    "names": ["Анна К.", "Дмитрий С.", "Мария П.", "Алексей В.", "Екатерина Н.", "Иван М."],
+    "positive": [
+      "Всё как в описании, пришло на два дня раньше срока. Покупкой очень довольна.",
+      "Отличное качество за такие деньги. Вживую смотрится даже лучше, чем на фото.",
+      "Село идеально, материал приятный и ощущается дорого. Уже заказала вторую.",
+      "Быстрая доставка, упаковано аккуратно. Пока работает без нареканий.",
+      "Брал в подарок — зашло на ура. Однозначно рекомендую.",
+      "Добротная сборка, аккуратная отделка, за три недели ежедневного использования претензий нет.",
+      "Цвет полностью соответствует фотографиям, размерная сетка не обманула.",
+      "Делает ровно то, что обещано. Настроил за минуту, с тех пор ни разу не подвёл.",
+      "Удобно, легко и качественно сделано. Стоит своих денег.",
+      "Заказываю у этого продавца второй раз — стабильно всё отлично.",
+      "За эту цену ожидала меньшего, а получила приятный сюрприз. Детали проработаны аккуратно.",
+      "Пришло хорошо упакованным и точно в срок. Всей семье понравилось."
+    ],
+    "neutral": [
+      "Товар нормальный, но упаковка при доставке немного помялась.",
+      "Работает исправно. Инструкция могла бы быть понятнее, а кабель коротковат.",
+      "За свои деньги неплохо, хотя цвет на тон темнее, чем на фото.",
+      "На каждый день сойдёт. Маломерит, советую брать на размер больше.",
+      "Ничего особенного, но свою задачу выполняет, и доставка была быстрой.",
+      "Качество среднее. За такую цену ожидал чуть большего."
+    ],
+    "negative": [
+      "Через неделю перестал работать. Продавец предложил замену, до сих пор жду.",
+      "Размер совсем не совпал, ткань на ощупь дешёвая. Оформила возврат.",
+      "Пришёл с царапиной на боку. За такие деньги ожидал другого.",
+      "Сидит плохо, а после первой стирки цвет полинял."
+    ],
+    "questions": [
+      "Есть ли гарантия и на какой срок?",
+      "Размер соответствует таблице или лучше брать на размер больше?",
+      "В какие страны доставляете и сколько идёт посылка?",
+      "Можно ли вернуть, если не подойдёт по размеру?",
+      "Цвет на фото соответствует реальному?",
+      "В комплекте есть всё необходимое, чтобы сразу начать пользоваться?",
+      "Подходит для повседневного использования?",
+      "Как ухаживать, чтобы прослужило дольше?"
+    ],
+    "answers": [
+      "Да, на этот товар действует гарантия производителя 2 года.",
+      "Таблица размеров точная, большинство покупателей берут свой обычный размер.",
+      "Доставляем по всему миру, стандартная доставка занимает от 2 до 7 дней в зависимости от страны.",
+      "Конечно, возврат бесплатный в течение 14 дней с момента получения.",
+      "Да, фото сделаны при естественном освещении и передают реальный цвет.",
+      "Да, в коробке есть всё необходимое, чтобы начать пользоваться сразу.",
+      "Безусловно, товар рассчитан на ежедневное использование.",
+      "Следуйте рекомендациям по уходу на этикетке и не подвергайте прямому нагреву."
+    ]
+  },
+  "templates": {
+    "productName": "{type}, {color}",
+    "productNameNoColor": "{type}",
+    "productNameWithStorage": "{type} {storage}, {color}",
+    "shortDescription": "{type} от бренда {brand}{colorPart}{materialPart}{storagePart}.",
+    "colorPart": ", цвет: {color}",
+    "materialPart": ", материал: {material}",
+    "storagePart": ", память: {storage}",
+    "description": "{type} {brand}: качество на каждый день по цене маркетплейса.{materialSentence} Быстрая доставка до двери или в ближайший пункт выдачи. Бесплатный возврат в течение 14 дней.",
+    "materialSentence": " Материал: {material}.",
+    "productMetaTitle": "{brand} {name} — купить в интернет-магазине",
+    "productMetaDescription": "{shortDescription} Быстрая доставка и бесплатный возврат.",
+    "categoryMetaTitle": "{name} — купить в интернет-магазине",
+    "categoryMetaDescription": "{name} в интернет-магазине: большой выбор, быстрая доставка и простой возврат."
+  }
+}

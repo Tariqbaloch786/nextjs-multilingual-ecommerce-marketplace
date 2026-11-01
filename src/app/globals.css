@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens (Tailwind v4 CSS-first theme).
+ * Declared with `@theme` (not `@theme inline`) so every token is emitted as a
+ * CSS custom property on :root and can be overridden at runtime later
+ * (e.g. per-tenant branding or a dark theme).
+ *
+ * Direction: never use physical left/right here; use logical properties
+ * (margin-inline-start, padding-inline-end, inset-inline-start, ...).
+ */
+@theme {
+  /* ------------------------------------------------------------------ */
+  /* Brand palette (violet). Edit ONLY this block to re-skin the store.  */
+  /* Primary = brand-700 (#6D28D9).                                      */
+  /* ------------------------------------------------------------------ */
+  --color-brand-50: #f5f3ff;
+  --color-brand-100: #ede9fe;
+  --color-brand-200: #ddd6fe;
+  --color-brand-300: #c4b5fd;
+  --color-brand-400: #a78bfa;
+  --color-brand-500: #8b5cf6;
+  --color-brand-600: #7c3aed;
+  --color-brand-700: #6d28d9;
+  --color-brand-800: #5b21b6;
+  --color-brand-900: #4c1d95;
+  --color-brand-950: #2e1065;
+  --color-brand: var(--color-brand-700);
+  --color-brand-foreground: #ffffff;
+
+  /* Neutral surfaces and text (the default Tailwind neutral-* scale stays available) */
+  --color-background: #ffffff;
+  --color-foreground: #171717;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f5f5f7;
+  --color-border: #e5e7eb;
+  /* 5.25:1 on surface-muted, 5.72:1 on white: passes AA even at 12px. */
+  --color-muted-foreground: #5f6773;
+
+  /* Status colors */
+  --color-success: #16a34a;
+  --color-success-foreground: #ffffff;
+  --color-danger: #dc2626;
+  --color-danger-foreground: #ffffff;
+
+  /* Radii. Tailwind's default scale is reset so only these tokens exist:
+     rounded-xs (tiny decorative images such as flags), rounded-sm / -md / -lg
+     for controls, cards and sheets, rounded-xl for large panels. */
+  --radius-*: initial;
+  --radius-xs: 2px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  /* Font stacks. The --font-inter / --font-noto-* variables are set on <html>
+     by next/font (see src/lib/fonts.ts); the body picks one stack per locale. */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-bengali: var(--font-noto-bengali), var(--font-inter), ui-sans-serif,
+    system-ui, sans-serif;
+  --font-chinese: var(--font-noto-sc), var(--font-inter), ui-sans-serif,
+    system-ui, sans-serif;
+}
+
+/* Light theme only in Phase 0. */
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+}
+
+/* Horizontal scrollers (category tiles, chips) hide their scrollbar but stay scrollable. */
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Dual-thumb price slider: two overlapping range inputs; only the thumbs take pointer events. */
+.range-dual input[type="range"] {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.range-dual input[type="range"]::-webkit-slider-runnable-track {
+  background: transparent;
+  height: 100%;
+}
+.range-dual input[type="range"]::-moz-range-track {
+  background: transparent;
+  height: 100%;
+}
+.range-dual input[type="range"]::-webkit-slider-thumb {
+  pointer-events: auto;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  border: 2px solid var(--color-brand-700);
+  background: var(--color-surface);
+  margin-top: -0.375rem;
+  cursor: pointer;
+}
+.range-dual input[type="range"]::-moz-range-thumb {
+  pointer-events: auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  border: 2px solid var(--color-brand-700);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.range-dual input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+.range-dual input[type="range"]:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+
+/* Respect reduced-motion for carousel slides and image cycling. */
+@media (prefers-reduced-motion: reduce) {
+  .motion-safe-transition {
+    transition: none !important;
+  }
+}
+
+/* User-written text in another script (reviews, Q&A) uses that script's font even on other locales. */
+:where(body) [lang="bn"] {
+  font-family: var(--font-bengali);
+}
+:where(body) [lang="zh-CN"] {
+  font-family: var(--font-chinese);
+}

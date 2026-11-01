@@ -1,0 +1,386 @@
+{
+  "attributes": {
+    "color": "Farbe",
+    "size": "Größe",
+    "material": "Material",
+    "season": "Saison",
+    "fit": "Passform",
+    "storage": "Speicher",
+    "ram": "Arbeitsspeicher",
+    "screen-size": "Bildschirmgröße",
+    "battery": "Akku",
+    "connectivity": "Konnektivität"
+  },
+  "attributeValues": {
+    "season": {
+      "spring-summer": "Frühjahr/Sommer",
+      "autumn-winter": "Herbst/Winter",
+      "all-season": "Ganzjährig"
+    },
+    "fit": {
+      "regular": "Regular Fit",
+      "slim": "Slim Fit",
+      "relaxed": "Relaxed Fit",
+      "oversized": "Oversized"
+    },
+    "connectivity": {
+      "bluetooth": "Bluetooth",
+      "wifi": "WLAN",
+      "usb-c": "USB-C",
+      "5g": "5G",
+      "nfc": "NFC",
+      "hdmi": "HDMI"
+    }
+  },
+  "units": {
+    "gb": "{n} GB",
+    "tb": "{n} TB",
+    "mah": "{n} mAh",
+    "inch": "{n} Zoll"
+  },
+  "categories": {
+    "clothing": { "name": "Mode", "slug": "mode" },
+    "clothing-women": { "name": "Damen", "slug": "damen" },
+    "clothing-women-dresses": { "name": "Kleider", "slug": "kleider" },
+    "clothing-women-tops": { "name": "Tops & T-Shirts", "slug": "tops-t-shirts" },
+    "clothing-women-jeans": { "name": "Jeans & Hosen", "slug": "jeans-hosen" },
+    "clothing-women-jackets": { "name": "Jacken & Mäntel", "slug": "jacken-maentel" },
+    "clothing-women-sportswear": { "name": "Sportbekleidung", "slug": "sportbekleidung" },
+    "clothing-women-underwear": { "name": "Wäsche & Nachtwäsche", "slug": "waesche-nachtwaesche" },
+    "clothing-men": { "name": "Herren", "slug": "herren" },
+    "clothing-men-tshirts": { "name": "T-Shirts & Polos", "slug": "t-shirts-polos" },
+    "clothing-men-shirts": { "name": "Hemden", "slug": "hemden" },
+    "clothing-men-jeans": { "name": "Jeans & Hosen", "slug": "jeans-hosen" },
+    "clothing-men-jackets": { "name": "Jacken & Mäntel", "slug": "jacken-maentel" },
+    "clothing-men-sportswear": { "name": "Sportbekleidung", "slug": "sportbekleidung" },
+    "clothing-men-underwear": { "name": "Unterwäsche", "slug": "unterwaesche" },
+    "clothing-kids": { "name": "Kinder", "slug": "kinder" },
+    "clothing-kids-girls": { "name": "Mädchen", "slug": "maedchen" },
+    "clothing-kids-boys": { "name": "Jungen", "slug": "jungen" },
+    "clothing-kids-baby": { "name": "Baby (0–2 Jahre)", "slug": "baby" },
+    "clothing-kids-school": { "name": "Schuluniformen", "slug": "schuluniformen" },
+    "clothing-shoes": { "name": "Schuhe", "slug": "schuhe" },
+    "clothing-shoes-women": { "name": "Damenschuhe", "slug": "damenschuhe" },
+    "clothing-shoes-men": { "name": "Herrenschuhe", "slug": "herrenschuhe" },
+    "clothing-shoes-kids": { "name": "Kinderschuhe", "slug": "kinderschuhe" },
+    "clothing-shoes-sneakers": { "name": "Sneaker", "slug": "sneaker" },
+    "clothing-shoes-boots": { "name": "Stiefel & Stiefeletten", "slug": "stiefel" },
+    "clothing-accessories": { "name": "Accessoires", "slug": "accessoires" },
+    "clothing-accessories-bags": { "name": "Taschen", "slug": "taschen" },
+    "clothing-accessories-belts": { "name": "Gürtel", "slug": "guertel" },
+    "clothing-accessories-hats": { "name": "Mützen & Caps", "slug": "muetzen-caps" },
+    "clothing-accessories-scarves": { "name": "Schals & Tücher", "slug": "schals-tuecher" },
+    "clothing-accessories-sunglasses": { "name": "Sonnenbrillen", "slug": "sonnenbrillen" },
+    "clothing-accessories-watches": { "name": "Uhren", "slug": "uhren" },
+    "electronics": { "name": "Elektronik", "slug": "elektronik" },
+    "electronics-phones": { "name": "Smartphones & Tablets", "slug": "smartphones-tablets" },
+    "electronics-phones-smartphones": { "name": "Smartphones", "slug": "smartphones" },
+    "electronics-phones-tablets": { "name": "Tablets", "slug": "tablets" },
+    "electronics-phones-cases": { "name": "Hüllen & Schutzfolien", "slug": "huellen-schutzfolien" },
+    "electronics-phones-chargers": { "name": "Ladegeräte & Kabel", "slug": "ladegeraete-kabel" },
+    "electronics-phones-power-banks": { "name": "Powerbanks", "slug": "powerbanks" },
+    "electronics-computers": { "name": "Laptops & Computer", "slug": "laptops-computer" },
+    "electronics-computers-laptops": { "name": "Laptops", "slug": "laptops" },
+    "electronics-computers-desktops": { "name": "Desktop-PCs", "slug": "desktop-pcs" },
+    "electronics-computers-monitors": { "name": "Monitore", "slug": "monitore" },
+    "electronics-computers-peripherals": { "name": "Tastaturen & Mäuse", "slug": "tastaturen-maeuse" },
+    "electronics-computers-storage": { "name": "Speichermedien (SSD, HDD, USB)", "slug": "speichermedien" },
+    "electronics-audio": { "name": "Audio", "slug": "audio" },
+    "electronics-audio-headphones": { "name": "Kopfhörer & In-Ears", "slug": "kopfhoerer-in-ears" },
+    "electronics-audio-speakers": { "name": "Bluetooth-Lautsprecher", "slug": "bluetooth-lautsprecher" },
+    "electronics-audio-soundbars": { "name": "Soundbars", "slug": "soundbars" },
+    "electronics-audio-microphones": { "name": "Mikrofone", "slug": "mikrofone" },
+    "electronics-tv": { "name": "TV & Video", "slug": "tv-video" },
+    "electronics-tv-televisions": { "name": "Fernseher", "slug": "fernseher" },
+    "electronics-tv-projectors": { "name": "Beamer", "slug": "beamer" },
+    "electronics-tv-streaming": { "name": "Streaming-Geräte", "slug": "streaming-geraete" },
+    "electronics-tv-mounts": { "name": "TV-Halterungen", "slug": "tv-halterungen" },
+    "electronics-gaming": { "name": "Gaming", "slug": "gaming" },
+    "electronics-gaming-consoles": { "name": "Konsolen", "slug": "konsolen" },
+    "electronics-gaming-controllers": { "name": "Controller & Zubehör", "slug": "controller-zubehoer" },
+    "electronics-gaming-headsets": { "name": "Gaming-Headsets", "slug": "gaming-headsets" },
+    "electronics-gaming-chairs": { "name": "Gaming-Stühle", "slug": "gaming-stuehle" },
+    "electronics-smart-home": { "name": "Smart Home & Haushaltsgeräte", "slug": "smart-home-haushaltsgeraete" },
+    "electronics-smart-home-speakers": { "name": "Smart Speaker", "slug": "smart-speaker" },
+    "electronics-smart-home-cameras": { "name": "Überwachungskameras", "slug": "ueberwachungskameras" },
+    "electronics-smart-home-lighting": { "name": "Smarte Beleuchtung", "slug": "smarte-beleuchtung" },
+    "electronics-smart-home-vacuums": { "name": "Saugroboter", "slug": "saugroboter" },
+    "electronics-smart-home-kitchen": { "name": "Küchengeräte", "slug": "kuechengeraete" },
+    "electronics-wearables": { "name": "Wearables", "slug": "wearables" },
+    "electronics-wearables-smartwatches": { "name": "Smartwatches", "slug": "smartwatches" },
+    "electronics-wearables-bands": { "name": "Fitnesstracker", "slug": "fitnesstracker" },
+    "electronics-wearables-vr": { "name": "VR-Brillen", "slug": "vr-brillen" }
+  },
+  "productTypes": {
+    "dress": { "name": "Kleid", "slug": "kleid" },
+    "evening-dress": { "name": "Abendkleid", "slug": "abendkleid" },
+    "womens-tshirt": { "name": "Damen-T-Shirt", "slug": "damen-t-shirt" },
+    "blouse": { "name": "Bluse", "slug": "bluse" },
+    "womens-jeans": { "name": "Damenjeans", "slug": "damenjeans" },
+    "womens-trousers": { "name": "Damenhose", "slug": "damenhose" },
+    "womens-jacket": { "name": "Damenjacke", "slug": "damenjacke" },
+    "coat": { "name": "Mantel", "slug": "mantel" },
+    "leggings": { "name": "Leggings", "slug": "leggings" },
+    "sports-bra": { "name": "Sport-BH", "slug": "sport-bh" },
+    "bra": { "name": "BH", "slug": "bh" },
+    "pyjamas": { "name": "Pyjama-Set", "slug": "pyjama-set" },
+    "mens-tshirt": { "name": "Herren-T-Shirt", "slug": "herren-t-shirt" },
+    "polo": { "name": "Poloshirt", "slug": "poloshirt" },
+    "mens-shirt": { "name": "Herrenhemd", "slug": "herrenhemd" },
+    "mens-jeans": { "name": "Herrenjeans", "slug": "herrenjeans" },
+    "chinos": { "name": "Chinohose", "slug": "chinohose" },
+    "mens-jacket": { "name": "Herrenjacke", "slug": "herrenjacke" },
+    "puffer-jacket": { "name": "Daunenjacke", "slug": "daunenjacke" },
+    "tracksuit": { "name": "Trainingsanzug", "slug": "trainingsanzug" },
+    "sports-tshirt": { "name": "Sport-T-Shirt", "slug": "sport-t-shirt" },
+    "boxers": { "name": "Boxershorts", "slug": "boxershorts" },
+    "socks-pack": { "name": "Socken 3er-Pack", "slug": "socken-3er-pack" },
+    "girls-dress": { "name": "Mädchenkleid", "slug": "maedchenkleid" },
+    "boys-hoodie": { "name": "Jungen-Hoodie", "slug": "jungen-hoodie" },
+    "boys-jeans": { "name": "Jungenjeans", "slug": "jungenjeans" },
+    "baby-bodysuit": { "name": "Baby-Body", "slug": "baby-body" },
+    "baby-romper": { "name": "Baby-Strampler", "slug": "baby-strampler" },
+    "school-shirt": { "name": "Schulhemd", "slug": "schulhemd" },
+    "school-trousers": { "name": "Schulhose", "slug": "schulhose" },
+    "heels": { "name": "Pumps", "slug": "pumps" },
+    "ballet-flats": { "name": "Ballerinas", "slug": "ballerinas" },
+    "oxford-shoes": { "name": "Schnürschuhe", "slug": "schnuerschuhe" },
+    "loafers": { "name": "Loafer", "slug": "loafer" },
+    "kids-sneakers": { "name": "Kinder-Sneaker", "slug": "kinder-sneaker" },
+    "sneakers": { "name": "Sneaker", "slug": "sneaker" },
+    "running-shoes": { "name": "Laufschuhe", "slug": "laufschuhe" },
+    "ankle-boots": { "name": "Stiefeletten", "slug": "stiefeletten" },
+    "winter-boots": { "name": "Winterstiefel", "slug": "winterstiefel" },
+    "handbag": { "name": "Handtasche", "slug": "handtasche" },
+    "backpack": { "name": "Rucksack", "slug": "rucksack" },
+    "leather-belt": { "name": "Ledergürtel", "slug": "lederguertel" },
+    "baseball-cap": { "name": "Baseballcap", "slug": "baseballcap" },
+    "beanie": { "name": "Beanie", "slug": "beanie" },
+    "scarf": { "name": "Schal", "slug": "schal" },
+    "sunglasses": { "name": "Sonnenbrille", "slug": "sonnenbrille" },
+    "wristwatch": { "name": "Armbanduhr", "slug": "armbanduhr" },
+    "smartphone": { "name": "Smartphone", "slug": "smartphone" },
+    "tablet": { "name": "Tablet", "slug": "tablet" },
+    "phone-case": { "name": "Handyhülle", "slug": "handyhuelle" },
+    "screen-protector": { "name": "Displayschutzfolie", "slug": "displayschutzfolie" },
+    "charger": { "name": "Schnellladegerät", "slug": "schnellladegeraet" },
+    "usb-cable": { "name": "USB-C-Kabel", "slug": "usb-c-kabel" },
+    "power-bank": { "name": "Powerbank", "slug": "powerbank" },
+    "laptop": { "name": "Laptop", "slug": "laptop" },
+    "gaming-laptop": { "name": "Gaming-Laptop", "slug": "gaming-laptop" },
+    "desktop-pc": { "name": "Desktop-PC", "slug": "desktop-pc" },
+    "monitor": { "name": "Monitor", "slug": "monitor" },
+    "keyboard": { "name": "Tastatur", "slug": "tastatur" },
+    "mouse": { "name": "Kabellose Maus", "slug": "kabellose-maus" },
+    "ssd": { "name": "SSD-Festplatte", "slug": "ssd-festplatte" },
+    "usb-flash-drive": { "name": "USB-Stick", "slug": "usb-stick" },
+    "external-hdd": { "name": "Externe Festplatte", "slug": "externe-festplatte" },
+    "headphones": { "name": "Kopfhörer", "slug": "kopfhoerer" },
+    "earbuds": { "name": "Kabellose In-Ear-Kopfhörer", "slug": "kabellose-in-ear-kopfhoerer" },
+    "bluetooth-speaker": { "name": "Bluetooth-Lautsprecher", "slug": "bluetooth-lautsprecher" },
+    "soundbar": { "name": "Soundbar", "slug": "soundbar" },
+    "usb-microphone": { "name": "USB-Mikrofon", "slug": "usb-mikrofon" },
+    "tv": { "name": "Smart-TV", "slug": "smart-tv" },
+    "projector": { "name": "Beamer", "slug": "beamer" },
+    "streaming-stick": { "name": "Streaming-Stick", "slug": "streaming-stick" },
+    "tv-mount": { "name": "TV-Wandhalterung", "slug": "tv-wandhalterung" },
+    "game-console": { "name": "Spielkonsole", "slug": "spielkonsole" },
+    "game-controller": { "name": "Controller", "slug": "controller" },
+    "gaming-headset": { "name": "Gaming-Headset", "slug": "gaming-headset" },
+    "gaming-chair": { "name": "Gaming-Stuhl", "slug": "gaming-stuhl" },
+    "smart-speaker": { "name": "Smart Speaker", "slug": "smart-speaker" },
+    "security-camera": { "name": "Überwachungskamera", "slug": "ueberwachungskamera" },
+    "smart-bulb": { "name": "Smarte Glühbirne", "slug": "smarte-gluehbirne" },
+    "robot-vacuum": { "name": "Saugroboter", "slug": "saugroboter" },
+    "air-fryer": { "name": "Heißluftfritteuse", "slug": "heissluftfritteuse" },
+    "electric-kettle": { "name": "Wasserkocher", "slug": "wasserkocher" },
+    "smartwatch": { "name": "Smartwatch", "slug": "smartwatch" },
+    "fitness-band": { "name": "Fitnesstracker", "slug": "fitnesstracker" },
+    "vr-headset": { "name": "VR-Brille", "slug": "vr-brille" }
+  },
+  "colors": {
+    "black": { "name": "Schwarz", "slug": "schwarz" },
+    "white": { "name": "Weiß", "slug": "weiss" },
+    "red": { "name": "Rot", "slug": "rot" },
+    "blue": { "name": "Blau", "slug": "blau" },
+    "navy": { "name": "Dunkelblau", "slug": "dunkelblau" },
+    "green": { "name": "Grün", "slug": "gruen" },
+    "beige": { "name": "Beige", "slug": "beige" },
+    "grey": { "name": "Grau", "slug": "grau" },
+    "pink": { "name": "Rosa", "slug": "rosa" },
+    "yellow": { "name": "Gelb", "slug": "gelb" },
+    "brown": { "name": "Braun", "slug": "braun" },
+    "purple": { "name": "Lila", "slug": "lila" }
+  },
+  "sizes": {
+    "one-size": "Einheitsgröße"
+  },
+  "materials": {
+    "cotton": "Baumwolle",
+    "polyester": "Polyester",
+    "linen": "Leinen",
+    "wool": "Wolle",
+    "silk": "Seide",
+    "denim": "Denim",
+    "leather": "Leder",
+    "nylon": "Nylon",
+    "viscose": "Viskose",
+    "elastane": "Elasthan",
+    "canvas": "Canvas"
+  },
+  "brands": {
+    "nordvik": { "description": "Skandinavisch inspirierte Alltagsmode, Denim, Jacken und Mäntel für die kalte Jahreszeit." },
+    "aurelia": { "description": "Feminine Kleider, Blusen, Dessous und Pumps mit moderner Silhouette." },
+    "kestrel": { "description": "Performance-Sportbekleidung, Sneaker und Laufschuhe für Training und Outdoor." },
+    "brisa": { "description": "Verspielte Kindermode, Baby-Basics, Schuluniformen und Schuhe für jedes Alter." },
+    "velora": { "description": "Taschen, Gürtel, Mützen, Sonnenbrillen und Uhren, die jedes Outfit vollenden." },
+    "vireo": { "description": "Smartphones, Tablets, Wearables und Ladezubehör mit klarem Design und langer Akkulaufzeit." },
+    "orbita": { "description": "Laptops, Desktop-PCs, Monitore und Speichermedien für Arbeit und Freizeit." },
+    "terralux": { "description": "Kopfhörer, Lautsprecher, Soundbars und Mikrofone, abgestimmt auf vollen, detailreichen Klang." },
+    "pulsar": { "description": "Konsolen, Controller, Gaming-Headsets, Gaming-Stühle, Fernseher und Beamer für immersives Spielen." },
+    "lumen": { "description": "Smart Speaker, Kameras, Beleuchtung, Saugroboter und Küchengeräte, die ein Zuhause smarter machen." }
+  },
+  "sellers": {
+    "northline": {
+      "name": "Northline Trading",
+      "about": "Offizieller Vertriebspartner von Nordvik und Kestrel. Bestellungen verlassen unser eigenes Lager innerhalb von 24 Stunden."
+    },
+    "bazaar-direct": {
+      "name": "Bazaar Direct",
+      "about": "Tausende Alltagsprodukte zu Marktplatzpreisen. Wir versenden an sieben Tagen die Woche."
+    },
+    "techpoint": {
+      "name": "TechPoint",
+      "about": "Autorisierter Elektronikhändler mit zwei Jahren Garantie auf jedes Gerät."
+    },
+    "stylehub": {
+      "name": "StyleHub Outlet",
+      "about": "Fashion-Outlet mit Neuheiten jede Woche und kostenloser Rücksendung."
+    },
+    "gamezone": {
+      "name": "GameZone",
+      "about": "Konsolen, Spiele und Gaming-Zubehör ab Lager – bei Bestellung bis 15:00 Uhr Versand noch am selben Tag."
+    }
+  },
+  "banners": {
+    "autumn-fashion-sale": {
+      "title": "Herbst-Sale: Mode bis zu −50 %",
+      "subtitle": "Mäntel, Stiefel und Strickmode zu den besten Preisen der Saison."
+    },
+    "new-smartphones": {
+      "title": "Die neuen Smartphones sind da",
+      "subtitle": "Vireo-Flaggschiffe mit 5G, 256 GB Speicher und zwei Tagen Akkulaufzeit."
+    },
+    "headphones-sale": {
+      "title": "Kopfhörer bis zu 50 % reduziert",
+      "subtitle": "Kabellose In-Ear-Kopfhörer, Over-Ear-Kopfhörer und Gaming-Headsets von Terralux."
+    },
+    "back-to-school": {
+      "title": "Alles für den Schulstart",
+      "subtitle": "Schuluniformen, Rucksäcke und Kinderschuhe zu −30 %."
+    },
+    "gaming-week": {
+      "title": "Gaming-Woche",
+      "subtitle": "Konsolen, Controller und Gaming-Stühle mit kostenloser Lieferung."
+    },
+    "strip-autumn-week": {
+      "title": "Herbstwoche: jeden Tag neue Rabatte",
+      "subtitle": "Mäntel, Strickmode und Stiefel für die kalte Jahreszeit."
+    },
+    "strip-tech-days": {
+      "title": "Technik-Tage: Gadgets bis zu −30 %",
+      "subtitle": "Smartphones, Kopfhörer und Smartwatches von Top-Marken."
+    },
+    "sidebar-sneakers": {
+      "title": "Sneaker für jeden Tag",
+      "subtitle": "Leichte, bequeme Paare für die Stadt, das Fitnessstudio und lange Spaziergänge."
+    },
+    "sidebar-smart-home": {
+      "title": "Machen Sie Ihr Zuhause smart",
+      "subtitle": "Lautsprecher, smarte Beleuchtung und Saugroboter, die den Alltag erleichtern."
+    }
+  },
+  "pickupPoints": {
+    "central": {
+      "name": "Abholstation Hauptbahnhof",
+      "address": "Bahnhofsplatz 12, Stadtmitte",
+      "hours": "Täglich 09:00–21:00 Uhr"
+    },
+    "north-mall": {
+      "name": "Abholstation Nord-Center",
+      "address": "Nordallee 45, Nord-Center, 2. OG",
+      "hours": "Mo–Sa 10:00–22:00 Uhr, So 10:00–20:00 Uhr"
+    },
+    "riverside": {
+      "name": "Abholstation Uferviertel",
+      "address": "Uferstraße 8, Uferviertel",
+      "hours": "Täglich 08:00–20:00 Uhr"
+    }
+  },
+  "reviews": {
+    "names": ["Lena M.", "Jonas K.", "Sophie W.", "Felix B.", "Laura S.", "Max H."],
+    "positive": [
+      "Genau wie beschrieben und sogar zwei Tage früher da. Ich bin rundum zufrieden.",
+      "Tolle Qualität für den Preis. In echt sieht es noch besser aus als auf den Fotos.",
+      "Passt perfekt, und das Material fühlt sich hochwertig an. Ich habe gleich ein zweites bestellt.",
+      "Schnelle Lieferung und sorgfältig verpackt. Funktioniert bisher einwandfrei.",
+      "Als Geschenk gekauft und es kam richtig gut an. Klare Empfehlung.",
+      "Solide verarbeitet, schöne Oberfläche, nach drei Wochen täglicher Nutzung nichts zu bemängeln.",
+      "Die Farbe entspricht den Bildern, und die Größentabelle hat gestimmt.",
+      "Hält, was es verspricht. Die Einrichtung hat eine Minute gedauert, seitdem läuft es zuverlässig.",
+      "Bequem, leicht und gut verarbeitet. Jeden Cent wert.",
+      "Schon zum zweiten Mal bei diesem Verkäufer bestellt, und wieder eine rundum gute Erfahrung.",
+      "Besser als erwartet für diesen Preis. Auch die Details sind sauber gemacht.",
+      "Gut verpackt und pünktlich angekommen. Der ganzen Familie gefällt es."
+    ],
+    "neutral": [
+      "Ordentliches Produkt, aber die Verpackung war bei der Ankunft leicht beschädigt.",
+      "Funktioniert. Die Anleitung könnte klarer sein, und das Kabel ist etwas kurz.",
+      "Gutes Preis-Leistungs-Verhältnis, allerdings ist die Farbe eine Nuance dunkler als auf den Fotos.",
+      "Für den Alltag in Ordnung. Fällt etwas klein aus, lieber eine Nummer größer bestellen.",
+      "Nichts Besonderes, aber es erfüllt seinen Zweck, und die Lieferung war schnell.",
+      "Durchschnittliche Qualität. Für diesen Preis hatte ich etwas mehr erwartet."
+    ],
+    "negative": [
+      "Nach einer Woche kaputt. Der Verkäufer hat Ersatz angeboten, ich warte aber noch darauf.",
+      "Die Größe stimmte überhaupt nicht, und der Stoff fühlt sich billig an. Habe es zurückgeschickt.",
+      "Kam mit einem Kratzer an der Seite an. Für diesen Preis hatte ich mir etwas anderes vorgestellt.",
+      "Schlechte Passform, und die Farbe ist nach der ersten Wäsche verblasst."
+    ],
+    "questions": [
+      "Gibt es eine Garantie, und wie lange gilt sie?",
+      "Fällt die Größe normal aus oder sollte ich eine Nummer größer bestellen?",
+      "In welche Länder versenden Sie, und wie lange dauert die Lieferung?",
+      "Kann ich den Artikel zurückgeben, wenn er nicht passt?",
+      "Entspricht die Farbe auf den Fotos dem Original?",
+      "Ist im Lieferumfang alles enthalten, was man zum Loslegen braucht?",
+      "Eignet sich der Artikel für den täglichen Gebrauch?",
+      "Wie pflege ich den Artikel, damit er möglichst lange hält?"
+    ],
+    "answers": [
+      "Ja, auf diesen Artikel gewähren wir zwei Jahre Herstellergarantie.",
+      "Die Größentabelle ist zuverlässig; die meisten Kundinnen und Kunden bestellen ihre übliche Größe.",
+      "Wir versenden weltweit; der Standardversand dauert je nach Zielland 2 bis 7 Tage.",
+      "Selbstverständlich, die Rücksendung ist innerhalb von 14 Tagen nach Lieferung kostenlos.",
+      "Ja, die Fotos wurden bei Tageslicht aufgenommen und geben die tatsächliche Farbe wieder.",
+      "Ja, alles, was Sie benötigen, ist im Lieferumfang enthalten.",
+      "Auf jeden Fall, der Artikel ist für den täglichen Gebrauch ausgelegt.",
+      "Bitte beachten Sie die Pflegehinweise auf dem Etikett und vermeiden Sie direkte Hitze."
+    ]
+  },
+  "templates": {
+    "productName": "{type} in {color}",
+    "productNameNoColor": "{type}",
+    "productNameWithStorage": "{type} {storage} in {color}",
+    "shortDescription": "{type} von {brand}{colorPart}{materialPart}{storagePart}.",
+    "colorPart": " in {color}",
+    "materialPart": ", aus {material}",
+    "storagePart": ", mit {storage} Speicher",
+    "description": "{brand} {type}: Alltagsqualität zum Marktplatzpreis.{materialSentence} Schnelle Lieferung bis an die Haustür oder an eine Abholstation in Ihrer Nähe. Kostenlose Rücksendung innerhalb von 14 Tagen.",
+    "materialSentence": " Aus {material} gefertigt.",
+    "productMetaTitle": "{brand} {name} – online kaufen",
+    "productMetaDescription": "{shortDescription} Schnelle Lieferung und kostenlose Rücksendung.",
+    "categoryMetaTitle": "{name} – online kaufen",
+    "categoryMetaDescription": "{name} online kaufen: große Auswahl, schnelle Lieferung und einfache Rücksendung."
+  }
+}

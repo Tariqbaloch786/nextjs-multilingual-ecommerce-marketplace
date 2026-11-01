@@ -1,0 +1,386 @@
+{
+  "attributes": {
+    "color": "颜色",
+    "size": "尺码",
+    "material": "材质",
+    "season": "季节",
+    "fit": "版型",
+    "storage": "存储容量",
+    "ram": "运行内存",
+    "screen-size": "屏幕尺寸",
+    "battery": "电池容量",
+    "connectivity": "连接方式"
+  },
+  "attributeValues": {
+    "season": {
+      "spring-summer": "春夏",
+      "autumn-winter": "秋冬",
+      "all-season": "四季"
+    },
+    "fit": {
+      "regular": "常规版型",
+      "slim": "修身版型",
+      "relaxed": "宽松版型",
+      "oversized": "超大版型（Oversize）"
+    },
+    "connectivity": {
+      "bluetooth": "蓝牙",
+      "wifi": "Wi-Fi",
+      "usb-c": "USB-C",
+      "5g": "5G",
+      "nfc": "NFC",
+      "hdmi": "HDMI"
+    }
+  },
+  "units": {
+    "gb": "{n}GB",
+    "tb": "{n}TB",
+    "mah": "{n}mAh",
+    "inch": "{n}英寸"
+  },
+  "categories": {
+    "clothing": { "name": "服饰", "slug": "fushi" },
+    "clothing-women": { "name": "女装", "slug": "nvzhuang" },
+    "clothing-women-dresses": { "name": "连衣裙", "slug": "lianyiqun" },
+    "clothing-women-tops": { "name": "上衣/T恤", "slug": "shangyi-t-xu" },
+    "clothing-women-jeans": { "name": "牛仔裤/裤装", "slug": "niuzaiku-kuzhuang" },
+    "clothing-women-jackets": { "name": "夹克/大衣", "slug": "jiake-dayi" },
+    "clothing-women-sportswear": { "name": "运动服饰", "slug": "yundong-fushi" },
+    "clothing-women-underwear": { "name": "内衣/睡衣", "slug": "neiyi-shuiyi" },
+    "clothing-men": { "name": "男装", "slug": "nanzhuang" },
+    "clothing-men-tshirts": { "name": "T恤/POLO衫", "slug": "t-xu" },
+    "clothing-men-shirts": { "name": "衬衫", "slug": "chenshan" },
+    "clothing-men-jeans": { "name": "牛仔裤/裤装", "slug": "niuzaiku-kuzhuang" },
+    "clothing-men-jackets": { "name": "夹克/大衣", "slug": "jiake-dayi" },
+    "clothing-men-sportswear": { "name": "运动服饰", "slug": "yundong-fushi" },
+    "clothing-men-underwear": { "name": "内衣", "slug": "neiyi" },
+    "clothing-kids": { "name": "童装", "slug": "tongzhuang" },
+    "clothing-kids-girls": { "name": "女童装", "slug": "nvtong-zhuang" },
+    "clothing-kids-boys": { "name": "男童装", "slug": "nantong-zhuang" },
+    "clothing-kids-baby": { "name": "婴幼儿（0–2岁）", "slug": "yingyouer" },
+    "clothing-kids-school": { "name": "校服", "slug": "xiaofu" },
+    "clothing-shoes": { "name": "鞋靴", "slug": "xiexue" },
+    "clothing-shoes-women": { "name": "女鞋", "slug": "nvxie" },
+    "clothing-shoes-men": { "name": "男鞋", "slug": "nanxie" },
+    "clothing-shoes-kids": { "name": "童鞋", "slug": "tongxie" },
+    "clothing-shoes-sneakers": { "name": "运动鞋", "slug": "yundong-xie" },
+    "clothing-shoes-boots": { "name": "靴子", "slug": "xuezi" },
+    "clothing-accessories": { "name": "配饰", "slug": "peishi" },
+    "clothing-accessories-bags": { "name": "箱包", "slug": "xiangbao" },
+    "clothing-accessories-belts": { "name": "腰带", "slug": "yaodai" },
+    "clothing-accessories-hats": { "name": "帽子", "slug": "maozi" },
+    "clothing-accessories-scarves": { "name": "围巾", "slug": "weijin" },
+    "clothing-accessories-sunglasses": { "name": "太阳镜", "slug": "taiyangjing" },
+    "clothing-accessories-watches": { "name": "手表", "slug": "shoubiao" },
+    "electronics": { "name": "数码电子", "slug": "shuma-dianzi" },
+    "electronics-phones": { "name": "手机与平板", "slug": "shouji-pingban" },
+    "electronics-phones-smartphones": { "name": "智能手机", "slug": "zhineng-shouji" },
+    "electronics-phones-tablets": { "name": "平板电脑", "slug": "pingban-diannao" },
+    "electronics-phones-cases": { "name": "手机壳/贴膜", "slug": "shouji-ke-tiemo" },
+    "electronics-phones-chargers": { "name": "充电器/数据线", "slug": "chongdianqi-shujuxian" },
+    "electronics-phones-power-banks": { "name": "充电宝", "slug": "chongdianbao" },
+    "electronics-computers": { "name": "笔记本与电脑", "slug": "bijiben-diannao" },
+    "electronics-computers-laptops": { "name": "笔记本电脑", "slug": "bijiben" },
+    "electronics-computers-desktops": { "name": "台式机", "slug": "taishiji" },
+    "electronics-computers-monitors": { "name": "显示器", "slug": "xianshiqi" },
+    "electronics-computers-peripherals": { "name": "键盘/鼠标", "slug": "jianpan-shubiao" },
+    "electronics-computers-storage": { "name": "存储设备（SSD、HDD、U盘）", "slug": "cunchu-shebei" },
+    "electronics-audio": { "name": "音频", "slug": "yinpin" },
+    "electronics-audio-headphones": { "name": "耳机", "slug": "erji" },
+    "electronics-audio-speakers": { "name": "蓝牙音箱", "slug": "lanya-yinxiang" },
+    "electronics-audio-soundbars": { "name": "回音壁", "slug": "huiyinbi" },
+    "electronics-audio-microphones": { "name": "麦克风", "slug": "maikefeng" },
+    "electronics-tv": { "name": "电视与影像", "slug": "dianshi-yingxiang" },
+    "electronics-tv-televisions": { "name": "电视机", "slug": "dianshiji" },
+    "electronics-tv-projectors": { "name": "投影仪", "slug": "touyingyi" },
+    "electronics-tv-streaming": { "name": "电视盒子/电视棒", "slug": "dianshi-hezi" },
+    "electronics-tv-mounts": { "name": "电视挂架", "slug": "dianshi-guajia" },
+    "electronics-gaming": { "name": "游戏", "slug": "youxi" },
+    "electronics-gaming-consoles": { "name": "游戏主机", "slug": "youxi-zhuji" },
+    "electronics-gaming-controllers": { "name": "游戏手柄/配件", "slug": "shoubing-peijian" },
+    "electronics-gaming-headsets": { "name": "游戏耳机", "slug": "youxi-erji" },
+    "electronics-gaming-chairs": { "name": "电竞椅", "slug": "dianjing-yi" },
+    "electronics-smart-home": { "name": "智能家居与家电", "slug": "zhineng-jiaju-jiadian" },
+    "electronics-smart-home-speakers": { "name": "智能音箱", "slug": "zhineng-yinxiang" },
+    "electronics-smart-home-cameras": { "name": "安防摄像头", "slug": "anfang-shexiangtou" },
+    "electronics-smart-home-lighting": { "name": "智能照明", "slug": "zhineng-zhaoming" },
+    "electronics-smart-home-vacuums": { "name": "扫地机器人", "slug": "saodi-jiqiren" },
+    "electronics-smart-home-kitchen": { "name": "厨房电器", "slug": "chufang-dianqi" },
+    "electronics-wearables": { "name": "可穿戴设备", "slug": "kechuandai-shebei" },
+    "electronics-wearables-smartwatches": { "name": "智能手表", "slug": "zhineng-shoubiao" },
+    "electronics-wearables-bands": { "name": "智能手环", "slug": "zhineng-shouhuan" },
+    "electronics-wearables-vr": { "name": "VR头显", "slug": "vr-touxian" }
+  },
+  "productTypes": {
+    "dress": { "name": "连衣裙", "slug": "lianyiqun" },
+    "evening-dress": { "name": "晚礼服", "slug": "wanlifu" },
+    "womens-tshirt": { "name": "女士T恤", "slug": "nvshi-t-xu" },
+    "blouse": { "name": "女士衬衫", "slug": "nvshi-chenshan" },
+    "womens-jeans": { "name": "女士牛仔裤", "slug": "nvshi-niuzaiku" },
+    "womens-trousers": { "name": "女士长裤", "slug": "nvshi-changku" },
+    "womens-jacket": { "name": "女士夹克", "slug": "nvshi-jiake" },
+    "coat": { "name": "大衣", "slug": "dayi" },
+    "leggings": { "name": "运动紧身裤", "slug": "yundong-jinshenku" },
+    "sports-bra": { "name": "运动文胸", "slug": "yundong-wenxiong" },
+    "bra": { "name": "文胸", "slug": "wenxiong" },
+    "pyjamas": { "name": "睡衣套装", "slug": "shuiyi-taozhuang" },
+    "mens-tshirt": { "name": "男士T恤", "slug": "nanshi-t-xu" },
+    "polo": { "name": "POLO衫", "slug": "polo-shan" },
+    "mens-shirt": { "name": "男士衬衫", "slug": "nanshi-chenshan" },
+    "mens-jeans": { "name": "男士牛仔裤", "slug": "nanshi-niuzaiku" },
+    "chinos": { "name": "休闲裤", "slug": "xiuxianku" },
+    "mens-jacket": { "name": "男士夹克", "slug": "nanshi-jiake" },
+    "puffer-jacket": { "name": "羽绒服", "slug": "yurongfu" },
+    "tracksuit": { "name": "运动套装", "slug": "yundong-taozhuang" },
+    "sports-tshirt": { "name": "运动T恤", "slug": "yundong-t-xu" },
+    "boxers": { "name": "平角内裤", "slug": "pingjiao-neiku" },
+    "socks-pack": { "name": "袜子3双装", "slug": "wazi-3-shuangzhuang" },
+    "girls-dress": { "name": "女童连衣裙", "slug": "nvtong-lianyiqun" },
+    "boys-hoodie": { "name": "男童连帽卫衣", "slug": "nantong-lianmao-weiyi" },
+    "boys-jeans": { "name": "男童牛仔裤", "slug": "nantong-niuzaiku" },
+    "baby-bodysuit": { "name": "婴儿包屁衣", "slug": "yinger-baopiyi" },
+    "baby-romper": { "name": "婴儿连体衣", "slug": "yinger-liantiyi" },
+    "school-shirt": { "name": "校服衬衫", "slug": "xiaofu-chenshan" },
+    "school-trousers": { "name": "校服长裤", "slug": "xiaofu-changku" },
+    "heels": { "name": "高跟鞋", "slug": "gaogen-xie" },
+    "ballet-flats": { "name": "芭蕾平底鞋", "slug": "balei-pingdi-xie" },
+    "oxford-shoes": { "name": "牛津鞋", "slug": "niujin-xie" },
+    "loafers": { "name": "乐福鞋", "slug": "lefu-xie" },
+    "kids-sneakers": { "name": "儿童运动鞋", "slug": "ertong-yundong-xie" },
+    "sneakers": { "name": "运动鞋", "slug": "yundong-xie" },
+    "running-shoes": { "name": "跑步鞋", "slug": "paobu-xie" },
+    "ankle-boots": { "name": "短靴", "slug": "duanxue" },
+    "winter-boots": { "name": "雪地靴", "slug": "xuedi-xue" },
+    "handbag": { "name": "手提包", "slug": "shoutibao" },
+    "backpack": { "name": "双肩包", "slug": "shuangjianbao" },
+    "leather-belt": { "name": "真皮腰带", "slug": "zhenpi-yaodai" },
+    "baseball-cap": { "name": "棒球帽", "slug": "bangqiu-mao" },
+    "beanie": { "name": "针织帽", "slug": "zhenzhi-mao" },
+    "scarf": { "name": "围巾", "slug": "weijin" },
+    "sunglasses": { "name": "太阳镜", "slug": "taiyangjing" },
+    "wristwatch": { "name": "腕表", "slug": "wanbiao" },
+    "smartphone": { "name": "智能手机", "slug": "zhineng-shouji" },
+    "tablet": { "name": "平板电脑", "slug": "pingban-diannao" },
+    "phone-case": { "name": "手机壳", "slug": "shouji-ke" },
+    "screen-protector": { "name": "钢化膜", "slug": "ganghua-mo" },
+    "charger": { "name": "快充充电器", "slug": "kuaichong-chongdianqi" },
+    "usb-cable": { "name": "USB-C数据线", "slug": "usb-c-shujuxian" },
+    "power-bank": { "name": "充电宝", "slug": "chongdianbao" },
+    "laptop": { "name": "笔记本电脑", "slug": "bijiben-diannao" },
+    "gaming-laptop": { "name": "游戏本", "slug": "youxiben" },
+    "desktop-pc": { "name": "台式电脑", "slug": "taishi-diannao" },
+    "monitor": { "name": "显示器", "slug": "xianshiqi" },
+    "keyboard": { "name": "键盘", "slug": "jianpan" },
+    "mouse": { "name": "无线鼠标", "slug": "wuxian-shubiao" },
+    "ssd": { "name": "固态硬盘", "slug": "gutai-yingpan" },
+    "usb-flash-drive": { "name": "U盘", "slug": "u-pan" },
+    "external-hdd": { "name": "移动硬盘", "slug": "yidong-yingpan" },
+    "headphones": { "name": "头戴式耳机", "slug": "toudaishi-erji" },
+    "earbuds": { "name": "真无线蓝牙耳机", "slug": "zhenwuxian-lanya-erji" },
+    "bluetooth-speaker": { "name": "蓝牙音箱", "slug": "lanya-yinxiang" },
+    "soundbar": { "name": "回音壁", "slug": "huiyinbi" },
+    "usb-microphone": { "name": "USB麦克风", "slug": "usb-maikefeng" },
+    "tv": { "name": "智能电视", "slug": "zhineng-dianshi" },
+    "projector": { "name": "投影仪", "slug": "touyingyi" },
+    "streaming-stick": { "name": "电视棒", "slug": "dianshi-bang" },
+    "tv-mount": { "name": "电视壁挂支架", "slug": "dianshi-bigua-zhijia" },
+    "game-console": { "name": "游戏主机", "slug": "youxi-zhuji" },
+    "game-controller": { "name": "游戏手柄", "slug": "youxi-shoubing" },
+    "gaming-headset": { "name": "游戏耳机", "slug": "youxi-erji" },
+    "gaming-chair": { "name": "电竞椅", "slug": "dianjing-yi" },
+    "smart-speaker": { "name": "智能音箱", "slug": "zhineng-yinxiang" },
+    "security-camera": { "name": "安防摄像头", "slug": "anfang-shexiangtou" },
+    "smart-bulb": { "name": "智能灯泡", "slug": "zhineng-dengpao" },
+    "robot-vacuum": { "name": "扫地机器人", "slug": "saodi-jiqiren" },
+    "air-fryer": { "name": "空气炸锅", "slug": "kongqi-zhaguo" },
+    "electric-kettle": { "name": "电热水壶", "slug": "dianre-shuihu" },
+    "smartwatch": { "name": "智能手表", "slug": "zhineng-shoubiao" },
+    "fitness-band": { "name": "智能手环", "slug": "zhineng-shouhuan" },
+    "vr-headset": { "name": "VR头显", "slug": "vr-touxian" }
+  },
+  "colors": {
+    "black": { "name": "黑色", "slug": "heise" },
+    "white": { "name": "白色", "slug": "baise" },
+    "red": { "name": "红色", "slug": "hongse" },
+    "blue": { "name": "蓝色", "slug": "lanse" },
+    "navy": { "name": "藏青色", "slug": "zangqingse" },
+    "green": { "name": "绿色", "slug": "lvse" },
+    "beige": { "name": "米色", "slug": "mise" },
+    "grey": { "name": "灰色", "slug": "huise" },
+    "pink": { "name": "粉色", "slug": "fense" },
+    "yellow": { "name": "黄色", "slug": "huangse" },
+    "brown": { "name": "棕色", "slug": "zongse" },
+    "purple": { "name": "紫色", "slug": "zise" }
+  },
+  "sizes": {
+    "one-size": "均码"
+  },
+  "materials": {
+    "cotton": "棉",
+    "polyester": "聚酯纤维",
+    "linen": "亚麻",
+    "wool": "羊毛",
+    "silk": "真丝",
+    "denim": "牛仔布",
+    "leather": "皮革",
+    "nylon": "尼龙",
+    "viscose": "粘胶纤维",
+    "elastane": "氨纶",
+    "canvas": "帆布"
+  },
+  "brands": {
+    "nordvik": { "description": "北欧风格的日常服饰、牛仔与外套，专为寒冷季节打造。" },
+    "aurelia": { "description": "现代廓形的连衣裙、衬衫、内衣与高跟鞋，尽显优雅女性气质。" },
+    "kestrel": { "description": "专业运动服饰、运动鞋与跑步鞋，适合训练与户外运动。" },
+    "brisa": { "description": "童趣十足的童装、婴儿基础款、校服与童鞋，适合各年龄段孩子。" },
+    "velora": { "description": "箱包、腰带、帽子、太阳镜与手表，为每一套穿搭画龙点睛。" },
+    "vireo": { "description": "设计简约、续航持久的智能手机、平板电脑、智能穿戴与充电配件。" },
+    "orbita": { "description": "笔记本电脑、台式机、显示器与存储设备，满足办公与娱乐需求。" },
+    "terralux": { "description": "耳机、音箱、回音壁与麦克风，精心调校，音质丰富细腻。" },
+    "pulsar": { "description": "游戏主机、手柄、游戏耳机、电竞椅、电视与投影仪，带来沉浸式游戏体验。" },
+    "lumen": { "description": "智能音箱、摄像头、智能照明、扫地机器人与厨房电器，让家更智能。" }
+  },
+  "sellers": {
+    "northline": {
+      "name": "北线贸易",
+      "about": "Nordvik与Kestrel官方授权经销商，订单从自营仓库发出，24小时内发货。"
+    },
+    "bazaar-direct": {
+      "name": "集市直供",
+      "about": "海量日用好物，平台价直供，全周七天不间断发货。"
+    },
+    "techpoint": {
+      "name": "科技驿站",
+      "about": "官方授权数码零售商，所有设备均享两年质保。"
+    },
+    "stylehub": {
+      "name": "时尚汇奥莱",
+      "about": "时尚折扣店，每周上新，支持免费退货。"
+    },
+    "gamezone": {
+      "name": "游戏地带",
+      "about": "游戏主机、游戏与电竞装备现货供应，15:00前下单当日发货。"
+    }
+  },
+  "banners": {
+    "autumn-fashion-sale": {
+      "title": "秋季服饰大促，低至5折",
+      "subtitle": "大衣、靴子与针织衫，本季最优价格。"
+    },
+    "new-smartphones": {
+      "title": "新品手机上市",
+      "subtitle": "Vireo旗舰新机，支持5G，256GB存储，两天长续航。"
+    },
+    "headphones-sale": {
+      "title": "耳机低至5折",
+      "subtitle": "Terralux真无线蓝牙耳机、头戴式耳机与游戏耳机。"
+    },
+    "back-to-school": {
+      "title": "开学季",
+      "subtitle": "校服、双肩包与童鞋，一律7折。"
+    },
+    "gaming-week": {
+      "title": "游戏周",
+      "subtitle": "游戏主机、手柄与电竞椅，全场包邮。"
+    },
+    "strip-autumn-week": {
+      "title": "秋季周：每天都有新折扣",
+      "subtitle": "寒冷季节必备的大衣、针织衫与靴子。"
+    },
+    "strip-tech-days": {
+      "title": "数码节：数码好物低至7折",
+      "subtitle": "知名品牌的智能手机、耳机与智能手表。"
+    },
+    "sidebar-sneakers": {
+      "title": "日常百搭运动鞋",
+      "subtitle": "轻盈舒适，城市通勤、健身和长距离步行都合适。"
+    },
+    "sidebar-smart-home": {
+      "title": "打造智能家居",
+      "subtitle": "智能音箱、智能照明和扫地机器人，让日常生活更轻松。"
+    }
+  },
+  "pickupPoints": {
+    "central": {
+      "name": "中央车站自提点",
+      "address": "市中心车站广场12号",
+      "hours": "每天 09:00–21:00"
+    },
+    "north-mall": {
+      "name": "北城购物中心自提点",
+      "address": "北大道45号北城购物中心2楼",
+      "hours": "周一至周六 10:00–22:00，周日 10:00–20:00"
+    },
+    "riverside": {
+      "name": "滨江自提点",
+      "address": "滨江区堤岸街8号",
+      "hours": "每天 08:00–20:00"
+    }
+  },
+  "reviews": {
+    "names": ["李**", "王**", "张*", "刘**", "陈*", "赵**"],
+    "positive": [
+      "和描述的一模一样，还比预计早了两天到，这次购物很满意。",
+      "这个价位能买到这样的质量真的不错，实物比图片还好看。",
+      "尺码刚刚好，面料摸着很有质感，已经回购了第二件。",
+      "物流很快，包装也很用心，到目前为止用着一切正常。",
+      "买来送人的，对方特别喜欢，值得推荐。",
+      "做工扎实，细节处理得不错，每天用了三周没出任何问题。",
+      "颜色和图片一致没有色差，尺码表也很准，按平时的码拍就行。",
+      "功能和宣传的一样，设置一分钟就搞定，之后一直很稳定。",
+      "舒适轻便，做工精细，这钱花得值。",
+      "第二次在这家店买了，每次体验都很好。",
+      "超出预期，这个价格能把细节做得这么好很难得。",
+      "包装完好，准时送达，全家人都很喜欢。"
+    ],
+    "neutral": [
+      "东西本身还可以，就是收到的时候外包装有点破损。",
+      "能正常使用，不过说明书写得不太清楚，线也有点短。",
+      "性价比还行，只是颜色比图片上深了一点。",
+      "日常穿没什么问题，就是偏小一点，建议拍大一码。",
+      "中规中矩，没什么亮点，但够用，发货挺快的。",
+      "质量一般般，这个价格本来期待能更好一些。"
+    ],
+    "negative": [
+      "用了一个星期就坏了，客服说给换货，到现在还没收到。",
+      "尺码完全不对，面料摸着也很廉价，已经退货了。",
+      "收到的时候侧面就有一道划痕，这个价格买到这样的东西很失望。",
+      "版型不好，洗了一次就掉色了。"
+    ],
+    "questions": [
+      "这个有质保吗？保多久？",
+      "尺码标准吗？需要拍大一码吗？",
+      "可以发到哪些国家？一般几天能到？",
+      "不合适的话可以退吗？",
+      "实物颜色和图片有色差吗？",
+      "包装里配件齐全吗？收到就能直接用吗？",
+      "适合日常使用吗？",
+      "平时怎么保养能用得久一些？"
+    ],
+    "answers": [
+      "亲，本商品享有厂家两年质保，请放心购买。",
+      "亲，尺码表是标准的，大多数顾客按平时穿的码数拍就可以。",
+      "亲，全球都可以发货，标准配送根据目的地不同一般2到7天送达。",
+      "可以的亲，签收后14天内支持免费退货。",
+      "亲，图片都是自然光下实拍的，和实物颜色一致。",
+      "亲，配件都在包装里，收到后可以直接使用。",
+      "当然可以，这款就是为日常使用设计的。",
+      "亲，请按照标签上的保养说明处理，避免接触高温。"
+    ]
+  },
+  "templates": {
+    "productName": "{color}{type}",
+    "productNameNoColor": "{type}",
+    "productNameWithStorage": "{color}{type}{storage}",
+    "shortDescription": "{brand}{type}{colorPart}{materialPart}{storagePart}。",
+    "colorPart": "，{color}",
+    "materialPart": "，材质为{material}",
+    "storagePart": "，{storage}存储",
+    "description": "{brand}{type}：日常品质，平台好价。{materialSentence}快速送货上门，或送至您附近的自提点。14天内免费退货。",
+    "materialSentence": "材质：{material}。",
+    "productMetaTitle": "{brand}{name} — 在线购买",
+    "productMetaDescription": "{shortDescription}快速配送，免费退货。",
+    "categoryMetaTitle": "{name} — 在线选购",
+    "categoryMetaDescription": "在线选购{name}：品类丰富，配送快速，退换无忧。"
+  }
+}

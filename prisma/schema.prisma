@@ -1,0 +1,968 @@
+// Prisma schema — catalog, users and auth, carts, orders, promos, reviews.
+//
+// Convention for everything shoppers can read (product names, category titles,
+// brand descriptions, banner copy, …):
+//   * the main model holds locale-independent data
+//       Product { id, sku, basePrice, stock, … }
+//   * a companion *Translation table holds the text, keyed by locale
+//       ProductTranslation { productId, locale, name, slug, description,
+//                            @@unique([productId, locale]) }
+//   `locale` is the Locale enum below. URL codes use a hyphen (pt-BR, zh-CN);
+//   convert with toDbLocale() / fromDbLocale() from src/lib/i18n-db.ts.
+//
+// UI chrome strings (buttons, nav, errors, …) never live in the database;
+// they live in messages/{locale}.json and are read with next-intl.
+//
+// Exceptions that are deliberately NOT translated:
+//   * OrderItem.nameSnapshot — a historical copy of the product name in the
+//     locale the order was placed in (orders must not change retroactively).
+//   * Review / Question / Answer text — user-generated content, tagged with
+//     the locale it was written in.
+//   * ProductImage.altText — legacy column, not read by the app. Per-locale alt
+//     text lives in ProductImageTranslation (edited in the admin); without a
+//     row the UI builds alt text from the translated product name.
+
+generator client {
+  provider        = "prisma-client-js"
+  // FULLTEXT index on ProductTranslation(name, shortDescription) for search (MariaDB InnoDB).
+  previewFeatures = ["fullTextIndex"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+/// Database form of the locale codes in src/config/site.ts (hyphen -> underscore).
+enum Locale {
+  en
+  pt_BR
+  ru
+  bn
+  es
+  zh_CN
+  de
+  fr
+}
+
+enum AttributeType {
+  select
+  color
+  size
+  text
+}
+
+enum BannerPosition {
+  hero
+  strip
+  sidebar
+}
+
+enum UserRole {
+  CUSTOMER
+  SELLER
+  ADMIN
+}
+
+/// Order lifecycle shown to shoppers: NEW → PAID → PACKED → SHIPPED → DELIVERED (or CANCELLED).
+/// Cash-on-delivery orders go NEW → PACKED → SHIPPED → DELIVERED and are marked paid on delivery.
+enum OrderStatus {
+  NEW
+  PAID
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum DeliveryMethod {
+  PICKUP
+  COURIER
+}
+
+enum PaymentMethod {
+  CARD
+  CASH_ON_DELIVERY
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+/// FREE_SHIPPING waives the delivery fee; PERCENT / FIXED discount the goods.
+enum PromoType {
+  PERCENT
+  FIXED
+  FREE_SHIPPING
+}
+
+enum OtpChannel {
+  EMAIL
+  PHONE
+}
+
+// ---------------------------------------------------------------------------
+// Catalog taxonomy
+// ---------------------------------------------------------------------------
+
+/// Category tree, up to 3 levels deep (enforced by the seed / admin code).
+model Category {
+  id        Int      @id @default(autoincrement())
+  parentId  Int?
+  imageUrl  String?
+  iconKey   String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parent       Category?             @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children     Category[]            @relation("CategoryTree")
+  translations CategoryTranslation[]
+  products     Product[]
+  promos       Promo[]
+
+  @@index([parentId])
+  @@index([isActive, sortOrder])
+}
+
+model CategoryTranslation {
+  id              Int     @id @default(autoincrement())
+  categoryId      Int
+  locale          Locale
+  /// Machine-translated or edited text awaiting human review (admin Translations page).
+  needsReview     Boolean @default(false)
+  name            String
+  slug            String
+  metaTitle       String?
+  metaDescription String? @db.VarChar(500)
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, locale])
+  @@unique([locale, slug])
+  @@index([categoryId])
+}
+
+model Brand {
+  id        Int      @id @default(autoincrement())
+  slug      String   @unique
+  logoUrl   String?
+  createdAt DateTime @default(now())
+
+  translations BrandTranslation[]
+  products     Product[]
+}
+
+model BrandTranslation {
+  id          Int     @id @default(autoincrement())
+  brandId     Int
+  locale      Locale
+  /// Machine-translated or edited text awaiting human review (admin Translations page).
+  needsReview Boolean @default(false)
+  name        String
+  description String? @db.Text
+
+  brand Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@unique([brandId, locale])
+  @@index([brandId])
+}
+
+model Seller {
+  id           Int      @id @default(autoincrement())
+  rating       Decimal  @default(0) @db.Decimal(3, 2)
+  reviewsCount Int      @default(0)
+  logoUrl      String?
+  isVerified   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  translations SellerTranslation[]
+  products     Product[]
+  users        User[]
+}
+
+model SellerTranslation {
+  id          Int     @id @default(autoincrement())
+  sellerId    Int
+  locale      Locale
+  /// Machine-translated or edited text awaiting human review (admin Translations page).
+  needsReview Boolean @default(false)
+  name        String
+  about       String? @db.Text
+
+  seller Seller @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@unique([sellerId, locale])
+  @@index([sellerId])
+}
+
+// ---------------------------------------------------------------------------
+// Products
+// ---------------------------------------------------------------------------
+
+model Product {
+  id              Int      @id @default(autoincrement())
+  sku             String   @unique
+  brandId         Int?
+  sellerId        Int
+  categoryId      Int
+  /// List price (crossed out in the UI when a discount applies).
+  basePrice       Decimal  @db.Decimal(10, 2)
+  /// Price the shopper pays — always set (equals basePrice when there is no discount),
+  /// so price sorting and range filters can use this single indexed column.
+  salePrice       Decimal  @db.Decimal(10, 2)
+  discountPercent Int?
+  rating          Decimal  @default(0) @db.Decimal(2, 1)
+  reviewsCount    Int      @default(0)
+  soldCount       Int      @default(0)
+  deliveryDays    Int      @default(3)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  brand        Brand?               @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  seller       Seller               @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  category     Category             @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  translations ProductTranslation[]
+  images       ProductImage[]
+  variants     ProductVariant[]
+  attributes   ProductAttribute[]
+  cartItems    CartItem[]
+  favorites    Favorite[]
+  orderItems   OrderItem[]
+  reviews      Review[]
+  questions    Question[]
+
+  @@index([brandId])
+  @@index([sellerId])
+  @@index([categoryId, isActive])
+  @@index([salePrice])
+  @@index([soldCount])
+  @@index([rating])
+  @@index([createdAt])
+}
+
+model ProductTranslation {
+  id               Int     @id @default(autoincrement())
+  productId        Int
+  locale           Locale
+  /// Machine-translated or edited text awaiting human review (admin Translations page).
+  needsReview      Boolean @default(false)
+  name             String
+  slug             String
+  description      String  @db.Text
+  shortDescription String? @db.VarChar(500)
+  metaTitle        String?
+  metaDescription  String? @db.VarChar(500)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, locale])
+  @@unique([locale, slug])
+  @@index([productId])
+  /// Used by MATCH … AGAINST in src/lib/i18n-db.ts (queries ≥ 3 chars; LIKE fallback otherwise).
+  @@fulltext([name, shortDescription])
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  url       String  @db.VarChar(500)
+  /// 400px thumbnail (admin uploads); null for remote seed images.
+  thumbUrl  String? @db.VarChar(500)
+  sortOrder Int     @default(0)
+  /// Legacy, not read by the app: per-locale alt text is ProductImageTranslation.altText.
+  altText   String?
+
+  translations ProductImageTranslation[]
+  product      Product                   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+/// Per-locale alt text for a product image (falls back to the translated product name).
+model ProductImageTranslation {
+  id          Int     @id @default(autoincrement())
+  imageId     Int
+  locale      Locale
+  /// Machine-translated or edited text awaiting human review (admin Translations page).
+  needsReview Boolean @default(false)
+  altText     String  @db.VarChar(300)
+
+  image ProductImage @relation(fields: [imageId], references: [id], onDelete: Cascade)
+
+  @@unique([imageId, locale])
+  @@index([imageId])
+}
+
+// ---------------------------------------------------------------------------
+// Attributes (specs table + filters)
+// ---------------------------------------------------------------------------
+
+model Attribute {
+  id         Int           @id @default(autoincrement())
+  /// Stable machine key used by code, seeds and filter URLs (e.g. "color").
+  key        String        @unique
+  type       AttributeType
+  filterable Boolean       @default(true)
+  sortOrder  Int           @default(0)
+
+  translations      AttributeTranslation[]
+  values            AttributeValue[]
+  productAttributes ProductAttribute[]
+}
+
+model AttributeTranslation {
+  id          Int     @id @default(autoincrement())
+  attributeId Int
+  locale      Locale
+  /// Machine-translated or edited text awaiting human review (admin Translations page).
+  needsReview Boolean @default(false)
+  name        String
+
+  attribute Attribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+
+  @@unique([attributeId, locale])
+  @@index([attributeId])
+}
+
+model AttributeValue {
+  id          Int     @id @default(autoincrement())
+  attributeId Int
+  /// Stable machine key within the attribute (e.g. "black", "m", "eu-42").
+  key         String
+  colorHex    String? @db.VarChar(7)
+  sortOrder   Int     @default(0)
+
+  attribute         Attribute                   @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+  translations      AttributeValueTranslation[]
+  productAttributes ProductAttribute[]
+  colorVariants     ProductVariant[]            @relation("VariantColor")
+  sizeVariants      ProductVariant[]            @relation("VariantSize")
+
+  @@unique([attributeId, key])
+  @@index([attributeId])
+}
+
+model AttributeValueTranslation {
+  id          Int     @id @default(autoincrement())
+  valueId     Int
+  locale      Locale
+  /// Machine-translated or edited text awaiting human review (admin Translations page).
+  needsReview Boolean @default(false)
+  value       String
+
+  attributeValue AttributeValue @relation(fields: [valueId], references: [id], onDelete: Cascade)
+
+  @@unique([valueId, locale])
+  @@index([valueId])
+}
+
+/// Specs table rows and filter facets for a product.
+model ProductAttribute {
+  productId   Int
+  attributeId Int
+  valueId     Int
+
+  product   Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  attribute Attribute      @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+  value     AttributeValue @relation(fields: [valueId], references: [id], onDelete: Cascade)
+
+  @@id([productId, attributeId, valueId])
+  @@index([attributeId, valueId])
+  @@index([valueId])
+}
+
+// ---------------------------------------------------------------------------
+// Variants
+// ---------------------------------------------------------------------------
+
+model ProductVariant {
+  id           Int     @id @default(autoincrement())
+  productId    Int
+  sku          String  @unique
+  price        Decimal @db.Decimal(10, 2)
+  stock        Int     @default(0)
+  colorValueId Int?
+  sizeValueId  Int?
+
+  product    Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  colorValue AttributeValue? @relation("VariantColor", fields: [colorValueId], references: [id], onDelete: SetNull)
+  sizeValue  AttributeValue? @relation("VariantSize", fields: [sizeValueId], references: [id], onDelete: SetNull)
+  images     VariantImage[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@index([productId])
+  @@index([colorValueId])
+  @@index([sizeValueId])
+}
+
+model VariantImage {
+  id        Int    @id @default(autoincrement())
+  variantId Int
+  url       String @db.VarChar(500)
+  sortOrder Int    @default(0)
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([variantId])
+}
+
+// ---------------------------------------------------------------------------
+// Marketing
+// ---------------------------------------------------------------------------
+
+model Banner {
+  id        Int            @id @default(autoincrement())
+  position  BannerPosition
+  linkUrl   String?        @db.VarChar(500)
+  sortOrder Int            @default(0)
+  isActive  Boolean        @default(true)
+  startsAt  DateTime?
+  endsAt    DateTime?
+
+  translations BannerTranslation[]
+
+  @@index([position, isActive, sortOrder])
+}
+
+/// Image may differ per language (localised artwork / text baked into the image).
+model BannerTranslation {
+  id          Int     @id @default(autoincrement())
+  bannerId    Int
+  locale      Locale
+  /// Machine-translated or edited text awaiting human review (admin Translations page).
+  needsReview Boolean @default(false)
+  imageUrl    String  @db.VarChar(500)
+  title       String
+  subtitle    String?
+
+  banner Banner @relation(fields: [bannerId], references: [id], onDelete: Cascade)
+
+  @@unique([bannerId, locale])
+  @@index([bannerId])
+}
+
+// ---------------------------------------------------------------------------
+// Users, addresses, pickup points
+// ---------------------------------------------------------------------------
+
+/// Shoppers, sellers and admins. Signs in with a one-time code sent to the
+/// email or phone (Auth.js Credentials provider "otp") or with Google when
+/// configured. Either email or phone is set; both are unique when present.
+model User {
+  id              Int       @id @default(autoincrement())
+  email           String?   @unique
+  emailVerified   DateTime?
+  phone           String?   @unique @db.VarChar(20)
+  phoneVerified   DateTime?
+  /// Unused (passwordless sign-in); kept for a possible password flow later.
+  passwordHash    String?
+  name            String?
+  /// Avatar URL from an OAuth provider.
+  image           String?   @db.VarChar(512)
+  role            UserRole  @default(CUSTOMER)
+  /// Language for emails and notifications (falls back to the order locale, then en).
+  preferredLocale Locale?
+  /// Blocked accounts cannot sign in; existing sessions are treated as signed out.
+  isBlocked       Boolean   @default(false)
+  blockedAt       DateTime?
+  /// For role SELLER: the storefront seller this account manages (admin queries are scoped by it).
+  sellerId        Int?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  seller      Seller?      @relation(fields: [sellerId], references: [id], onDelete: SetNull)
+  accounts    Account[]
+  sessions    Session[]
+  addresses   Address[]
+  cart        Cart?
+  favorites   Favorite[]
+  orders      Order[]
+  reviews     Review[]
+  reviewVotes ReviewVote[]
+  questions   Question[]
+  answers     Answer[]
+  adminLogs   AdminLog[]
+
+  @@index([sellerId])
+}
+
+// ---------------------------------------------------------------------------
+// Auth.js (Prisma adapter) — used for OAuth accounts; sessions are JWTs.
+// ---------------------------------------------------------------------------
+
+model Account {
+  userId            Int
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?  @db.Text
+  access_token      String?  @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?  @db.Text
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       Int
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+/// One-time sign-in codes. The code itself is never stored: codeHash =
+/// HMAC-SHA256(secret, salt + code). Expires after 5 minutes, 5 attempts max.
+model OtpCode {
+  id         Int        @id @default(autoincrement())
+  /// Normalised email (lower-case) or phone (+digits).
+  identifier String     @db.VarChar(191)
+  channel    OtpChannel
+  codeHash   String     @db.Char(64)
+  salt       String     @db.Char(32)
+  expiresAt  DateTime
+  attempts   Int        @default(0)
+  consumedAt DateTime?
+  /// Requesting IP, for per-IP rate limiting.
+  ip         String?    @db.VarChar(64)
+  createdAt  DateTime   @default(now())
+
+  @@index([identifier, createdAt])
+  @@index([ip, createdAt])
+}
+
+model Address {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  fullName   String
+  phone      String   @db.VarChar(20)
+  /// ISO 3166-1 alpha-2.
+  country    String   @db.VarChar(2)
+  city       String
+  street     String
+  building   String   @db.VarChar(40)
+  apartment  String?  @db.VarChar(40)
+  postalCode String   @db.VarChar(20)
+  /// Note for the courier.
+  comment    String?  @db.VarChar(500)
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@index([userId])
+}
+
+model PickupPoint {
+  id       Int      @id @default(autoincrement())
+  lat      Decimal? @db.Decimal(9, 6)
+  lng      Decimal? @db.Decimal(9, 6)
+  isActive Boolean  @default(true)
+
+  translations PickupPointTranslation[]
+  orders       Order[]
+
+  @@index([isActive])
+}
+
+model PickupPointTranslation {
+  id            Int     @id @default(autoincrement())
+  pickupPointId Int
+  locale        Locale
+  /// Machine-translated or edited text awaiting human review (admin Translations page).
+  needsReview   Boolean @default(false)
+  name          String
+  address       String
+  hours         String
+
+  pickupPoint PickupPoint @relation(fields: [pickupPointId], references: [id], onDelete: Cascade)
+
+  @@unique([pickupPointId, locale])
+  @@index([pickupPointId])
+}
+
+// ---------------------------------------------------------------------------
+// Cart, favorites, orders
+// ---------------------------------------------------------------------------
+
+/// Either a signed-in user's cart (userId) or a guest cart (sessionId).
+model Cart {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @unique
+  sessionId String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+}
+
+model CartItem {
+  id        Int      @id @default(autoincrement())
+  cartId    Int
+  productId Int
+  variantId Int?
+  quantity  Int      @default(1)
+  /// Included in totals and checkout (mirrors the cart page checkboxes).
+  selected  Boolean  @default(true)
+  /// Last price shown to the shopper; only used to tell them a price moved.
+  priceSeen Decimal? @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cart    Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId, variantId])
+  @@index([cartId])
+  @@index([productId])
+  @@index([variantId])
+}
+
+model Favorite {
+  userId    Int
+  productId Int
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@index([productId])
+}
+
+/// An order is a snapshot: prices, names, delivery details and the promo are
+/// copied at placement time so later catalog changes never alter it.
+model Order {
+  id               Int            @id @default(autoincrement())
+  /// Human-facing number "YYYY-NNNNNN" (e.g. 2026-000123), from OrderSequence.
+  number           String         @unique @db.VarChar(20)
+  userId           Int
+  status           OrderStatus    @default(NEW)
+  /// Display currency the order was placed (and charged) in. Every money column of the order and its items is in this currency.
+  currency         String         @default("USD") @db.VarChar(3)
+  /// Units of `currency` per 1 USD at placement (1 for USD). USD equivalent of an amount = amount / exchangeRate.
+  exchangeRate     Decimal        @default(1) @db.Decimal(18, 8)
+  /// Goods at the prices paid (sale prices), before the promo discount.
+  subtotal         Decimal        @db.Decimal(15, 2)
+  /// Savings against list prices (sum of (basePrice - price) * qty), for display.
+  itemsDiscount    Decimal        @default(0) @db.Decimal(15, 2)
+  /// Promo-code discount on the goods.
+  discount         Decimal        @default(0) @db.Decimal(15, 2)
+  shippingFee      Decimal        @default(0) @db.Decimal(15, 2)
+  total            Decimal        @db.Decimal(15, 2)
+  /// Locale the order was placed in (used for notifications and nameSnapshot).
+  locale           Locale
+  deliveryMethod   DeliveryMethod
+  addressId        Int?
+  pickupPointId    Int?
+  /// Copy of the address or pickup point (in the order locale) at placement time.
+  deliverySnapshot Json
+  recipientName    String
+  recipientPhone   String         @db.VarChar(20)
+  recipientEmail   String?
+  paymentMethod    PaymentMethod
+  /// "mock" | "stripe" for card payments; null for cash on delivery.
+  paymentProvider  String?        @db.VarChar(20)
+  paymentStatus    PaymentStatus  @default(PENDING)
+  /// Provider reference (e.g. Stripe PaymentIntent id).
+  paymentRef       String?        @db.VarChar(255)
+  paidAt           DateTime?
+  promoId          Int?
+  promoCode        String?        @db.VarChar(40)
+  /// Staff-only note (admin order page); never shown to the customer.
+  internalNote     String?        @db.Text
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  address     Address?     @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  pickupPoint PickupPoint? @relation(fields: [pickupPointId], references: [id], onDelete: SetNull)
+  promo       Promo?       @relation(fields: [promoId], references: [id], onDelete: SetNull)
+  items       OrderItem[]
+  events      OrderEvent[]
+
+  @@index([userId, createdAt])
+  @@index([addressId])
+  @@index([pickupPointId])
+  @@index([promoId])
+  @@index([status, createdAt])
+}
+
+/// Status history for the order timeline (one row per status reached).
+model OrderEvent {
+  id        Int         @id @default(autoincrement())
+  orderId   Int
+  status    OrderStatus
+  createdAt DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+}
+
+/// Per-year counter behind Order.number; incremented inside the order transaction.
+model OrderSequence {
+  year Int @id
+  last Int @default(0)
+}
+
+model Promo {
+  id         Int       @id @default(autoincrement())
+  /// Stored upper-case; matched case-insensitively.
+  code       String    @unique @db.VarChar(40)
+  type       PromoType
+  /// Percent (0–100) for PERCENT, amount in the order currency for FIXED, 0 for FREE_SHIPPING.
+  value      Decimal   @default(0) @db.Decimal(10, 2)
+  /// Minimum eligible goods total.
+  minTotal   Decimal?  @db.Decimal(10, 2)
+  startsAt   DateTime?
+  endsAt     DateTime?
+  usageLimit Int?
+  usedCount  Int       @default(0)
+  /// When set, only products in this category subtree are eligible.
+  categoryId Int?
+  isActive   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  orders   Order[]
+
+  @@index([categoryId])
+}
+
+model OrderItem {
+  id                Int     @id @default(autoincrement())
+  orderId           Int
+  productId         Int
+  variantId         Int?
+  quantity          Int
+  /// Price paid per unit.
+  unitPrice         Decimal @db.Decimal(15, 2)
+  /// List price per unit at purchase time (shown crossed out).
+  basePriceSnapshot Decimal @db.Decimal(15, 2)
+  /// Product name at purchase time, in the order's locale (without the brand).
+  nameSnapshot      String
+  brandSnapshot     String?
+  /// Variant description in the order's locale, e.g. "Blue · Storage: 256 GB".
+  variantSnapshot   String?
+  imageSnapshot     String? @db.VarChar(512)
+  sellerSnapshot    String?
+
+  order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([variantId])
+}
+
+// ---------------------------------------------------------------------------
+// Reviews and Q&A (user-generated, tagged with the locale they were written in)
+// ---------------------------------------------------------------------------
+
+model Review {
+  id           Int       @id @default(autoincrement())
+  productId    Int
+  userId       Int
+  rating       Int
+  text         String?   @db.Text
+  /// Array of photo URLs.
+  photos       Json?
+  locale       Locale
+  isApproved   Boolean   @default(false)
+  /// Number of ReviewVote rows (denormalised for sorting).
+  helpfulCount Int       @default(0)
+  /// Set when staff approved or hid the review; pending = !isApproved && moderatedAt == null, hidden = !isApproved && moderatedAt != null.
+  moderatedAt  DateTime?
+  /// Public reply from the store, shown under the review.
+  storeReply   String?   @db.Text
+  storeReplyAt DateTime?
+  createdAt    DateTime  @default(now())
+
+  product Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  votes   ReviewVote[]
+
+  @@index([productId, isApproved])
+  @@index([userId])
+}
+
+/// One "helpful" vote per user and review.
+model ReviewVote {
+  reviewId  Int
+  userId    Int
+  createdAt DateTime @default(now())
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([reviewId, userId])
+  @@index([userId])
+}
+
+model Question {
+  id          Int       @id @default(autoincrement())
+  productId   Int
+  userId      Int
+  text        String    @db.Text
+  locale      Locale
+  isApproved  Boolean   @default(false)
+  /// Set when staff approved or hid the question (see Review.moderatedAt).
+  moderatedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  product Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers Answer[]
+
+  @@index([productId])
+  @@index([userId])
+}
+
+model Answer {
+  id         Int      @id @default(autoincrement())
+  questionId Int
+  userId     Int
+  text       String   @db.Text
+  /// Written by staff on behalf of the store (shown with a store badge).
+  isOfficial Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Admin
+// ---------------------------------------------------------------------------
+
+/// Store-wide settings edited in the admin (typed access and defaults in src/lib/settings.ts).
+model Setting {
+  key       String   @id @db.VarChar(100)
+  /// JSON-encoded value.
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Phase 6.1: store name per locale, display currencies, audit log
+// ---------------------------------------------------------------------------
+
+/// Singleton (the first row) carrying the per-locale store name. Without a row
+/// for a locale the English row is used, then STORE_NAME from src/config/site.ts.
+model StoreProfile {
+  id        Int      @id @default(autoincrement())
+  updatedAt DateTime @updatedAt
+
+  translations StoreProfileTranslation[]
+}
+
+model StoreProfileTranslation {
+  id             Int     @id @default(autoincrement())
+  storeProfileId Int
+  locale         Locale
+  /// Machine-translated or edited text awaiting human review (admin Translations page).
+  needsReview    Boolean @default(false)
+  storeName      String  @db.VarChar(100)
+
+  storeProfile StoreProfile @relation(fields: [storeProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([storeProfileId, locale])
+}
+
+enum CurrencySymbolPosition {
+  /// Wherever Intl.NumberFormat puts the symbol for the locale.
+  auto
+  before
+  after
+}
+
+/// A display currency. Prices are stored in USD; the storefront converts at display time.
+model Currency {
+  /// ISO 4217 code, upper case ("USD", "EUR").
+  code                  String                 @id @db.VarChar(3)
+  symbolPosition        CurrencySymbolPosition @default(auto)
+  /// Manual rate: units of this currency per 1 USD (USD itself is always 1).
+  rate                  Decimal                @db.Decimal(18, 8)
+  /// Overrides in this currency; null = the USD store setting converted at `rate`.
+  deliveryFee           Decimal?               @db.Decimal(12, 2)
+  freeDeliveryThreshold Decimal?               @db.Decimal(12, 2)
+  updatedAt             DateTime               @updatedAt
+
+  locales LocaleCurrency[]
+}
+
+/// Display currency of each storefront locale (missing row = USD).
+model LocaleCurrency {
+  locale       Locale   @id
+  currencyCode String   @db.VarChar(3)
+  updatedAt    DateTime @updatedAt
+
+  currency Currency @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
+
+  @@index([currencyCode])
+}
+
+/// One row per admin mutation (who, what, before / after). Written in the mutation's transaction where there is one.
+model AdminLog {
+  id        Int      @id @default(autoincrement())
+  /// Null once the acting user was deleted.
+  actorId   Int?
+  /// The actor's role at the time of the action.
+  role      UserRole
+  /// Dotted verb, e.g. "product.update", "order.status", "review.approve", "settings.update".
+  action    String   @db.VarChar(64)
+  /// Entity type, e.g. "product", "order", "user", "category", "banner", "currency", "settings".
+  entity    String   @db.VarChar(32)
+  /// The entity's id as a string (numeric ids, a currency code, a settings key); null for bulk/global actions.
+  entityId  String?  @db.VarChar(64)
+  /// Changed fields before / after (compact; see src/lib/admin/audit.ts).
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+}

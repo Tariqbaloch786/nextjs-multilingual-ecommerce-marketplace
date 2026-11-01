@@ -1,0 +1,386 @@
+{
+  "attributes": {
+    "color": "রং",
+    "size": "সাইজ",
+    "material": "উপাদান",
+    "season": "মৌসুম",
+    "fit": "ফিট",
+    "storage": "স্টোরেজ",
+    "ram": "র‍্যাম",
+    "screen-size": "স্ক্রিন সাইজ",
+    "battery": "ব্যাটারি",
+    "connectivity": "কানেক্টিভিটি"
+  },
+  "attributeValues": {
+    "season": {
+      "spring-summer": "বসন্ত / গ্রীষ্ম",
+      "autumn-winter": "শরৎ / শীত",
+      "all-season": "সব মৌসুম"
+    },
+    "fit": {
+      "regular": "রেগুলার ফিট",
+      "slim": "স্লিম ফিট",
+      "relaxed": "রিল্যাক্সড ফিট",
+      "oversized": "ওভারসাইজড"
+    },
+    "connectivity": {
+      "bluetooth": "ব্লুটুথ",
+      "wifi": "ওয়াই-ফাই",
+      "usb-c": "USB-C",
+      "5g": "5G",
+      "nfc": "NFC",
+      "hdmi": "HDMI"
+    }
+  },
+  "units": {
+    "gb": "{n} জিবি",
+    "tb": "{n} টিবি",
+    "mah": "{n} mAh",
+    "inch": "{n} ইঞ্চি"
+  },
+  "categories": {
+    "clothing": { "name": "পোশাক", "slug": "poshak" },
+    "clothing-women": { "name": "নারী", "slug": "nari" },
+    "clothing-women-dresses": { "name": "ড্রেস", "slug": "dress" },
+    "clothing-women-tops": { "name": "টপস ও টি-শার্ট", "slug": "tops-o-t-shirt" },
+    "clothing-women-jeans": { "name": "জিন্স ও প্যান্ট", "slug": "jeans-o-pant" },
+    "clothing-women-jackets": { "name": "জ্যাকেট ও কোট", "slug": "jacket-o-coat" },
+    "clothing-women-sportswear": { "name": "স্পোর্টসওয়্যার", "slug": "sportswear" },
+    "clothing-women-underwear": { "name": "অন্তর্বাস ও নাইটওয়্যার", "slug": "ontorbas-o-nightwear" },
+    "clothing-men": { "name": "পুরুষ", "slug": "purush" },
+    "clothing-men-tshirts": { "name": "টি-শার্ট ও পোলো", "slug": "t-shirt-o-polo" },
+    "clothing-men-shirts": { "name": "শার্ট", "slug": "shirt" },
+    "clothing-men-jeans": { "name": "জিন্স ও প্যান্ট", "slug": "jeans-o-pant" },
+    "clothing-men-jackets": { "name": "জ্যাকেট ও কোট", "slug": "jacket-o-coat" },
+    "clothing-men-sportswear": { "name": "স্পোর্টসওয়্যার", "slug": "sportswear" },
+    "clothing-men-underwear": { "name": "অন্তর্বাস", "slug": "ontorbas" },
+    "clothing-kids": { "name": "শিশু", "slug": "shishu" },
+    "clothing-kids-girls": { "name": "মেয়েদের পোশাক", "slug": "meyeder-poshak" },
+    "clothing-kids-boys": { "name": "ছেলেদের পোশাক", "slug": "cheleder-poshak" },
+    "clothing-kids-baby": { "name": "বেবি (0–2 বছর)", "slug": "baby" },
+    "clothing-kids-school": { "name": "স্কুল ইউনিফর্ম", "slug": "school-uniform" },
+    "clothing-shoes": { "name": "জুতা", "slug": "juta" },
+    "clothing-shoes-women": { "name": "নারীদের জুতা", "slug": "narider-juta" },
+    "clothing-shoes-men": { "name": "পুরুষদের জুতা", "slug": "purushder-juta" },
+    "clothing-shoes-kids": { "name": "শিশুদের জুতা", "slug": "shishuder-juta" },
+    "clothing-shoes-sneakers": { "name": "স্নিকার্স", "slug": "sneakers" },
+    "clothing-shoes-boots": { "name": "বুট", "slug": "boot" },
+    "clothing-accessories": { "name": "অ্যাক্সেসরিজ", "slug": "accessories" },
+    "clothing-accessories-bags": { "name": "ব্যাগ", "slug": "bag" },
+    "clothing-accessories-belts": { "name": "বেল্ট", "slug": "belt" },
+    "clothing-accessories-hats": { "name": "হ্যাট ও ক্যাপ", "slug": "hat-o-cap" },
+    "clothing-accessories-scarves": { "name": "স্কার্ফ", "slug": "scarf" },
+    "clothing-accessories-sunglasses": { "name": "সানগ্লাস", "slug": "sunglass" },
+    "clothing-accessories-watches": { "name": "ঘড়ি", "slug": "ghori" },
+    "electronics": { "name": "ইলেকট্রনিক্স", "slug": "electronics" },
+    "electronics-phones": { "name": "স্মার্টফোন ও ট্যাবলেট", "slug": "smartphone-o-tablet" },
+    "electronics-phones-smartphones": { "name": "স্মার্টফোন", "slug": "smartphone" },
+    "electronics-phones-tablets": { "name": "ট্যাবলেট", "slug": "tablet" },
+    "electronics-phones-cases": { "name": "কেস ও স্ক্রিন প্রোটেক্টর", "slug": "case-o-screen-protector" },
+    "electronics-phones-chargers": { "name": "চার্জার ও ক্যাবল", "slug": "charger-o-cable" },
+    "electronics-phones-power-banks": { "name": "পাওয়ার ব্যাংক", "slug": "power-bank" },
+    "electronics-computers": { "name": "ল্যাপটপ ও কম্পিউটার", "slug": "laptop-o-computer" },
+    "electronics-computers-laptops": { "name": "ল্যাপটপ", "slug": "laptop" },
+    "electronics-computers-desktops": { "name": "ডেস্কটপ পিসি", "slug": "desktop-pc" },
+    "electronics-computers-monitors": { "name": "মনিটর", "slug": "monitor" },
+    "electronics-computers-peripherals": { "name": "কিবোর্ড ও মাউস", "slug": "keyboard-o-mouse" },
+    "electronics-computers-storage": { "name": "স্টোরেজ (SSD, HDD, USB)", "slug": "storage" },
+    "electronics-audio": { "name": "অডিও", "slug": "audio" },
+    "electronics-audio-headphones": { "name": "হেডফোন ও ইয়ারবাড", "slug": "headphone-o-earbud" },
+    "electronics-audio-speakers": { "name": "ব্লুটুথ স্পিকার", "slug": "bluetooth-speaker" },
+    "electronics-audio-soundbars": { "name": "সাউন্ডবার", "slug": "soundbar" },
+    "electronics-audio-microphones": { "name": "মাইক্রোফোন", "slug": "microphone" },
+    "electronics-tv": { "name": "টিভি ও ভিডিও", "slug": "tv-o-video" },
+    "electronics-tv-televisions": { "name": "টেলিভিশন", "slug": "television" },
+    "electronics-tv-projectors": { "name": "প্রজেক্টর", "slug": "projector" },
+    "electronics-tv-streaming": { "name": "স্ট্রিমিং ডিভাইস", "slug": "streaming-device" },
+    "electronics-tv-mounts": { "name": "টিভি মাউন্ট", "slug": "tv-mount" },
+    "electronics-gaming": { "name": "গেমিং", "slug": "gaming" },
+    "electronics-gaming-consoles": { "name": "কনসোল", "slug": "console" },
+    "electronics-gaming-controllers": { "name": "কন্ট্রোলার ও অ্যাক্সেসরিজ", "slug": "controller-o-accessories" },
+    "electronics-gaming-headsets": { "name": "গেমিং হেডসেট", "slug": "gaming-headset" },
+    "electronics-gaming-chairs": { "name": "গেমিং চেয়ার", "slug": "gaming-chair" },
+    "electronics-smart-home": { "name": "স্মার্ট হোম ও অ্যাপ্লায়েন্স", "slug": "smart-home-o-appliance" },
+    "electronics-smart-home-speakers": { "name": "স্মার্ট স্পিকার", "slug": "smart-speaker" },
+    "electronics-smart-home-cameras": { "name": "সিকিউরিটি ক্যামেরা", "slug": "security-camera" },
+    "electronics-smart-home-lighting": { "name": "স্মার্ট লাইটিং", "slug": "smart-lighting" },
+    "electronics-smart-home-vacuums": { "name": "রোবট ভ্যাকুয়াম", "slug": "robot-vacuum" },
+    "electronics-smart-home-kitchen": { "name": "রান্নাঘরের অ্যাপ্লায়েন্স", "slug": "rannaghorer-appliance" },
+    "electronics-wearables": { "name": "ওয়্যারেবল", "slug": "wearable" },
+    "electronics-wearables-smartwatches": { "name": "স্মার্টওয়াচ", "slug": "smartwatch" },
+    "electronics-wearables-bands": { "name": "ফিটনেস ব্যান্ড", "slug": "fitness-band" },
+    "electronics-wearables-vr": { "name": "VR হেডসেট", "slug": "vr-headset" }
+  },
+  "productTypes": {
+    "dress": { "name": "ড্রেস", "slug": "dress" },
+    "evening-dress": { "name": "পার্টি ড্রেস", "slug": "party-dress" },
+    "womens-tshirt": { "name": "নারীদের টি-শার্ট", "slug": "narider-t-shirt" },
+    "blouse": { "name": "ব্লাউজ", "slug": "blouse" },
+    "womens-jeans": { "name": "নারীদের জিন্স", "slug": "narider-jeans" },
+    "womens-trousers": { "name": "নারীদের প্যান্ট", "slug": "narider-pant" },
+    "womens-jacket": { "name": "নারীদের জ্যাকেট", "slug": "narider-jacket" },
+    "coat": { "name": "কোট", "slug": "coat" },
+    "leggings": { "name": "লেগিংস", "slug": "leggings" },
+    "sports-bra": { "name": "স্পোর্টস ব্রা", "slug": "sports-bra" },
+    "bra": { "name": "ব্রা", "slug": "bra" },
+    "pyjamas": { "name": "নাইটওয়্যার সেট", "slug": "nightwear-set" },
+    "mens-tshirt": { "name": "পুরুষদের টি-শার্ট", "slug": "purushder-t-shirt" },
+    "polo": { "name": "পোলো শার্ট", "slug": "polo-shirt" },
+    "mens-shirt": { "name": "পুরুষদের শার্ট", "slug": "purushder-shirt" },
+    "mens-jeans": { "name": "পুরুষদের জিন্স", "slug": "purushder-jeans" },
+    "chinos": { "name": "চিনো প্যান্ট", "slug": "chino-pant" },
+    "mens-jacket": { "name": "পুরুষদের জ্যাকেট", "slug": "purushder-jacket" },
+    "puffer-jacket": { "name": "পাফার জ্যাকেট", "slug": "puffer-jacket" },
+    "tracksuit": { "name": "ট্র্যাকস্যুট", "slug": "tracksuit" },
+    "sports-tshirt": { "name": "স্পোর্টস টি-শার্ট", "slug": "sports-t-shirt" },
+    "boxers": { "name": "বক্সার ব্রিফ", "slug": "boxer-brief" },
+    "socks-pack": { "name": "মোজা (3 জোড়া)", "slug": "moja-3-jora" },
+    "girls-dress": { "name": "মেয়েদের ড্রেস", "slug": "meyeder-dress" },
+    "boys-hoodie": { "name": "ছেলেদের হুডি", "slug": "cheleder-hoodie" },
+    "boys-jeans": { "name": "ছেলেদের জিন্স", "slug": "cheleder-jeans" },
+    "baby-bodysuit": { "name": "বেবি বডিস্যুট", "slug": "baby-bodysuit" },
+    "baby-romper": { "name": "বেবি রম্পার", "slug": "baby-romper" },
+    "school-shirt": { "name": "স্কুল শার্ট", "slug": "school-shirt" },
+    "school-trousers": { "name": "স্কুল প্যান্ট", "slug": "school-pant" },
+    "heels": { "name": "হাই হিল", "slug": "high-heel" },
+    "ballet-flats": { "name": "ব্যালে ফ্ল্যাট", "slug": "ballet-flat" },
+    "oxford-shoes": { "name": "অক্সফোর্ড জুতা", "slug": "oxford-juta" },
+    "loafers": { "name": "লোফার", "slug": "loafer" },
+    "kids-sneakers": { "name": "শিশুদের স্নিকার্স", "slug": "shishuder-sneakers" },
+    "sneakers": { "name": "স্নিকার্স", "slug": "sneakers" },
+    "running-shoes": { "name": "রানিং জুতা", "slug": "running-juta" },
+    "ankle-boots": { "name": "অ্যাঙ্কেল বুট", "slug": "ankle-boot" },
+    "winter-boots": { "name": "শীতের বুট", "slug": "shiter-boot" },
+    "handbag": { "name": "হ্যান্ডব্যাগ", "slug": "handbag" },
+    "backpack": { "name": "ব্যাকপ্যাক", "slug": "backpack" },
+    "leather-belt": { "name": "চামড়ার বেল্ট", "slug": "chamrar-belt" },
+    "baseball-cap": { "name": "বেসবল ক্যাপ", "slug": "baseball-cap" },
+    "beanie": { "name": "বিনি ক্যাপ", "slug": "beanie-cap" },
+    "scarf": { "name": "স্কার্ফ", "slug": "scarf" },
+    "sunglasses": { "name": "সানগ্লাস", "slug": "sunglass" },
+    "wristwatch": { "name": "হাতঘড়ি", "slug": "hatghori" },
+    "smartphone": { "name": "স্মার্টফোন", "slug": "smartphone" },
+    "tablet": { "name": "ট্যাবলেট", "slug": "tablet" },
+    "phone-case": { "name": "ফোন কেস", "slug": "phone-case" },
+    "screen-protector": { "name": "স্ক্রিন প্রোটেক্টর", "slug": "screen-protector" },
+    "charger": { "name": "ফাস্ট চার্জার", "slug": "fast-charger" },
+    "usb-cable": { "name": "USB-C ক্যাবল", "slug": "usb-c-cable" },
+    "power-bank": { "name": "পাওয়ার ব্যাংক", "slug": "power-bank" },
+    "laptop": { "name": "ল্যাপটপ", "slug": "laptop" },
+    "gaming-laptop": { "name": "গেমিং ল্যাপটপ", "slug": "gaming-laptop" },
+    "desktop-pc": { "name": "ডেস্কটপ পিসি", "slug": "desktop-pc" },
+    "monitor": { "name": "মনিটর", "slug": "monitor" },
+    "keyboard": { "name": "কিবোর্ড", "slug": "keyboard" },
+    "mouse": { "name": "ওয়্যারলেস মাউস", "slug": "wireless-mouse" },
+    "ssd": { "name": "SSD ড্রাইভ", "slug": "ssd-drive" },
+    "usb-flash-drive": { "name": "পেনড্রাইভ", "slug": "pendrive" },
+    "external-hdd": { "name": "এক্সটার্নাল হার্ডডিস্ক", "slug": "external-hard-disk" },
+    "headphones": { "name": "হেডফোন", "slug": "headphone" },
+    "earbuds": { "name": "ওয়্যারলেস ইয়ারবাড", "slug": "wireless-earbud" },
+    "bluetooth-speaker": { "name": "ব্লুটুথ স্পিকার", "slug": "bluetooth-speaker" },
+    "soundbar": { "name": "সাউন্ডবার", "slug": "soundbar" },
+    "usb-microphone": { "name": "USB মাইক্রোফোন", "slug": "usb-microphone" },
+    "tv": { "name": "স্মার্ট টিভি", "slug": "smart-tv" },
+    "projector": { "name": "প্রজেক্টর", "slug": "projector" },
+    "streaming-stick": { "name": "স্ট্রিমিং স্টিক", "slug": "streaming-stick" },
+    "tv-mount": { "name": "টিভি ওয়াল মাউন্ট", "slug": "tv-wall-mount" },
+    "game-console": { "name": "গেম কনসোল", "slug": "game-console" },
+    "game-controller": { "name": "গেম কন্ট্রোলার", "slug": "game-controller" },
+    "gaming-headset": { "name": "গেমিং হেডসেট", "slug": "gaming-headset" },
+    "gaming-chair": { "name": "গেমিং চেয়ার", "slug": "gaming-chair" },
+    "smart-speaker": { "name": "স্মার্ট স্পিকার", "slug": "smart-speaker" },
+    "security-camera": { "name": "সিকিউরিটি ক্যামেরা", "slug": "security-camera" },
+    "smart-bulb": { "name": "স্মার্ট বাল্ব", "slug": "smart-bulb" },
+    "robot-vacuum": { "name": "রোবট ভ্যাকুয়াম", "slug": "robot-vacuum" },
+    "air-fryer": { "name": "এয়ার ফ্রায়ার", "slug": "air-fryer" },
+    "electric-kettle": { "name": "ইলেকট্রিক কেটলি", "slug": "electric-kettli" },
+    "smartwatch": { "name": "স্মার্টওয়াচ", "slug": "smartwatch" },
+    "fitness-band": { "name": "ফিটনেস ব্যান্ড", "slug": "fitness-band" },
+    "vr-headset": { "name": "VR হেডসেট", "slug": "vr-headset" }
+  },
+  "colors": {
+    "black": { "name": "কালো", "slug": "kalo" },
+    "white": { "name": "সাদা", "slug": "sada" },
+    "red": { "name": "লাল", "slug": "lal" },
+    "blue": { "name": "নীল", "slug": "nil" },
+    "navy": { "name": "নেভি ব্লু", "slug": "navy-blue" },
+    "green": { "name": "সবুজ", "slug": "sobuj" },
+    "beige": { "name": "বেইজ", "slug": "beige" },
+    "grey": { "name": "ধূসর", "slug": "dhusor" },
+    "pink": { "name": "গোলাপি", "slug": "golapi" },
+    "yellow": { "name": "হলুদ", "slug": "holud" },
+    "brown": { "name": "বাদামি", "slug": "badami" },
+    "purple": { "name": "বেগুনি", "slug": "beguni" }
+  },
+  "sizes": {
+    "one-size": "ফ্রি সাইজ"
+  },
+  "materials": {
+    "cotton": "সুতি",
+    "polyester": "পলিয়েস্টার",
+    "linen": "লিনেন",
+    "wool": "উল",
+    "silk": "সিল্ক",
+    "denim": "ডেনিম",
+    "leather": "চামড়া",
+    "nylon": "নাইলন",
+    "viscose": "ভিসকোস",
+    "elastane": "ইলাস্টেন",
+    "canvas": "ক্যানভাস"
+  },
+  "brands": {
+    "nordvik": { "description": "ঠান্ডা মৌসুমের জন্য তৈরি স্ক্যান্ডিনেভীয় ধাঁচের প্রতিদিনের পোশাক, ডেনিম, জ্যাকেট ও কোট।" },
+    "aurelia": { "description": "আধুনিক কাটের মেয়েলি ড্রেস, ব্লাউজ, অন্তর্বাস ও হাই হিল।" },
+    "kestrel": { "description": "ট্রেনিং ও আউটডোরের জন্য পারফরম্যান্স স্পোর্টসওয়্যার, স্নিকার্স ও রানিং জুতা।" },
+    "brisa": { "description": "সব বয়সের শিশুর জন্য মজার পোশাক, বেবি বেসিকস, স্কুল ইউনিফর্ম ও জুতা।" },
+    "velora": { "description": "যেকোনো সাজ পূর্ণ করে তোলে এমন ব্যাগ, বেল্ট, হ্যাট, সানগ্লাস ও ঘড়ি।" },
+    "vireo": { "description": "পরিচ্ছন্ন ডিজাইন ও দীর্ঘস্থায়ী ব্যাটারির স্মার্টফোন, ট্যাবলেট, ওয়্যারেবল ও চার্জিং অ্যাক্সেসরিজ।" },
+    "orbita": { "description": "কাজ ও বিনোদনের জন্য ল্যাপটপ, ডেস্কটপ পিসি, মনিটর ও স্টোরেজ।" },
+    "terralux": { "description": "সমৃদ্ধ ও নিখুঁত সাউন্ডের জন্য টিউন করা হেডফোন, স্পিকার, সাউন্ডবার ও মাইক্রোফোন।" },
+    "pulsar": { "description": "নিমগ্ন গেমিং অভিজ্ঞতার জন্য কনসোল, কন্ট্রোলার, গেমিং হেডসেট, চেয়ার, টিভি ও প্রজেক্টর।" },
+    "lumen": { "description": "ঘরকে আরও স্মার্ট করে তোলে এমন স্মার্ট স্পিকার, ক্যামেরা, লাইটিং, রোবট ভ্যাকুয়াম ও রান্নাঘরের অ্যাপ্লায়েন্স।" }
+  },
+  "sellers": {
+    "northline": {
+      "name": "Northline Trading",
+      "about": "Nordvik ও Kestrel-এর অফিসিয়াল পরিবেশক। আমাদের নিজস্ব গুদাম থেকে 24 ঘণ্টার মধ্যে অর্ডার পাঠানো হয়।"
+    },
+    "bazaar-direct": {
+      "name": "Bazaar Direct",
+      "about": "মার্কেটপ্লেস দামে হাজারো নিত্যপ্রয়োজনীয় পণ্য। সপ্তাহের সাত দিনই ডেলিভারি।"
+    },
+    "techpoint": {
+      "name": "TechPoint",
+      "about": "অনুমোদিত ইলেকট্রনিক্স বিক্রেতা, প্রতিটি ডিভাইসে দুই বছরের ওয়ারেন্টি।"
+    },
+    "stylehub": {
+      "name": "StyleHub Outlet",
+      "about": "প্রতি সপ্তাহে নতুন কালেকশন ও ফ্রি রিটার্ন সুবিধার ফ্যাশন আউটলেট।"
+    },
+    "gamezone": {
+      "name": "GameZone",
+      "about": "কনসোল, গেম ও গেমিং গিয়ার সবসময় স্টকে; বিকেল 3টার আগে অর্ডার করলে একই দিনে পাঠানো হয়।"
+    }
+  },
+  "banners": {
+    "autumn-fashion-sale": {
+      "title": "শরতের ফ্যাশন সেলে −50% পর্যন্ত ছাড়",
+      "subtitle": "মৌসুমের সেরা দামে কোট, বুট ও সোয়েটার।"
+    },
+    "new-smartphones": {
+      "title": "নতুন স্মার্টফোন এসে গেছে",
+      "subtitle": "5G, 256 জিবি স্টোরেজ ও দুই দিনের ব্যাটারি ব্যাকআপসহ Vireo ফ্ল্যাগশিপ।"
+    },
+    "headphones-sale": {
+      "title": "হেডফোনে 50% পর্যন্ত ছাড়",
+      "subtitle": "Terralux-এর ওয়্যারলেস ইয়ারবাড, ওভার-ইয়ার হেডফোন ও গেমিং হেডসেট।"
+    },
+    "back-to-school": {
+      "title": "ব্যাক টু স্কুল",
+      "subtitle": "স্কুল ইউনিফর্ম, ব্যাকপ্যাক ও শিশুদের জুতায় −30% ছাড়।"
+    },
+    "gaming-week": {
+      "title": "গেমিং উইক",
+      "subtitle": "ফ্রি ডেলিভারিসহ কনসোল, কন্ট্রোলার ও গেমিং চেয়ার।"
+    },
+    "strip-autumn-week": {
+      "title": "শরতের সপ্তাহ: প্রতিদিন নতুন ছাড়",
+      "subtitle": "ঠান্ডা মৌসুমের জন্য কোট, সোয়েটার ও বুট।"
+    },
+    "strip-tech-days": {
+      "title": "টেক ডেজ: গ্যাজেটে −30% পর্যন্ত ছাড়",
+      "subtitle": "সেরা ব্র্যান্ডের স্মার্টফোন, হেডফোন ও স্মার্টওয়াচ।"
+    },
+    "sidebar-sneakers": {
+      "title": "প্রতিদিনের জন্য স্নিকার্স",
+      "subtitle": "শহর, জিম ও লম্বা হাঁটার জন্য হালকা ও আরামদায়ক জুতা।"
+    },
+    "sidebar-smart-home": {
+      "title": "আপনার ঘরকে স্মার্ট করুন",
+      "subtitle": "স্পিকার, স্মার্ট আলো ও রোবট ভ্যাকুয়াম, যা প্রতিদিনের জীবন সহজ করে।"
+    }
+  },
+  "pickupPoints": {
+    "central": {
+      "name": "সেন্ট্রাল স্টেশন পিকআপ পয়েন্ট",
+      "address": "বাড়ি 12, স্টেশন স্কয়ার, সিটি সেন্টার",
+      "hours": "প্রতিদিন সকাল 9টা–রাত 9টা"
+    },
+    "north-mall": {
+      "name": "নর্থ মল পিকআপ পয়েন্ট",
+      "address": "নর্থ মল, লেভেল 2, 45 নর্দার্ন এভিনিউ",
+      "hours": "সোম–শনি সকাল 10টা–রাত 10টা, রবি সকাল 10টা–রাত 8টা"
+    },
+    "riverside": {
+      "name": "রিভারসাইড পিকআপ পয়েন্ট",
+      "address": "বাড়ি 8, বেড়িবাঁধ রোড, রিভারসাইড",
+      "hours": "প্রতিদিন সকাল 8টা–রাত 8টা"
+    }
+  },
+  "reviews": {
+    "names": ["রাফি হ.", "সুমাইয়া আ.", "তানভীর র.", "নুসরাত জ.", "সাকিব ই.", "ফারিয়া ক."],
+    "positive": [
+      "বিবরণে যেমন বলা ছিল ঠিক তেমনই, আর 2 দিন আগেই পেয়ে গেছি। এই কেনাকাটায় আমি খুবই খুশি।",
+      "দামের তুলনায় কোয়ালিটি দারুণ। ছবির চেয়ে বাস্তবে আরও সুন্দর লাগে।",
+      "ফিটিং একদম পারফেক্ট, আর কাপড়টা হাতে নিলেই প্রিমিয়াম মনে হয়। আরেকটা অর্ডার করে ফেলেছি।",
+      "দ্রুত ডেলিভারি আর প্যাকেজিং খুব যত্নে করা। এখন পর্যন্ত কোনো সমস্যা ছাড়াই চলছে।",
+      "গিফট হিসেবে কিনেছিলাম, সবাই খুব পছন্দ করেছে। অবশ্যই রিকমেন্ড করব।",
+      "মজবুত গড়ন, ফিনিশিং সুন্দর। 3 সপ্তাহ ধরে রোজ ব্যবহার করছি, কোনো অভিযোগ নেই।",
+      "ছবিতে যে রং দেখানো হয়েছে হুবহু সেটাই পেয়েছি, সাইজ চার্টও একদম ঠিক ছিল।",
+      "যা বলা হয়েছে তা-ই করে। সেটআপে এক মিনিট লেগেছে, তারপর থেকে নির্ভরযোগ্যভাবে চলছে।",
+      "আরামদায়ক, হালকা আর যত্ন করে বানানো। প্রতিটি টাকা উসুল।",
+      "এই সেলারের কাছ থেকে দ্বিতীয়বার অর্ডার করলাম, প্রতিবারই ভালো অভিজ্ঞতা।",
+      "এই দামে যা আশা করেছিলাম তার চেয়ে ভালো। খুঁটিনাটি কাজগুলো সুন্দরভাবে করা।",
+      "ভালোভাবে প্যাক করা অবস্থায় সময়মতো পেয়েছি। আমার পুরো পরিবারের পছন্দ হয়েছে।"
+    ],
+    "neutral": [
+      "পণ্য মোটামুটি ভালো, তবে হাতে পাওয়ার সময় প্যাকেজিং একটু ক্ষতিগ্রস্ত ছিল।",
+      "ঠিকঠাক কাজ করে। তবে নির্দেশিকা আরও পরিষ্কার হতে পারত, আর ক্যাবলটা একটু ছোট।",
+      "দাম অনুযায়ী ভালো, যদিও রংটা ছবির চেয়ে একটু গাঢ়।",
+      "প্রতিদিনের ব্যবহারের জন্য চলে। সাইজ একটু ছোট হয়, তাই এক সাইজ বড় নেওয়া ভালো।",
+      "বিশেষ কিছু না, তবে কাজ চলে যায় আর ডেলিভারি দ্রুত ছিল।",
+      "মান মাঝারি। এই দামে আরেকটু ভালো কিছু আশা করেছিলাম।"
+    ],
+    "negative": [
+      "এক সপ্তাহ পরেই কাজ করা বন্ধ হয়ে গেছে। সেলার রিপ্লেসমেন্ট দেবে বলেছে, এখনো অপেক্ষায় আছি।",
+      "সাইজ একেবারেই মেলেনি, আর কাপড়টা সস্তা মনে হয়। ফেরত দিয়ে দিয়েছি।",
+      "একপাশে দাগ নিয়ে এসেছে। এই দামে এমনটা আশা করিনি।",
+      "ফিটিং খারাপ, আর প্রথম ধোয়াতেই রং উঠে গেছে।"
+    ],
+    "questions": [
+      "এটার সাথে কি ওয়ারেন্টি আছে? থাকলে কত দিনের?",
+      "সাইজ কি চার্ট অনুযায়ী ঠিক আছে, নাকি এক সাইজ বড় নেব?",
+      "কোন কোন দেশে ডেলিভারি দেন, আর পৌঁছাতে কত দিন লাগে?",
+      "ফিট না হলে কি ফেরত দিতে পারব?",
+      "ছবিতে যে রং দেখা যাচ্ছে, আসল রং কি সেটাই?",
+      "ব্যবহার শুরু করতে যা যা লাগে সব কি প্যাকেজের ভেতরে থাকে?",
+      "এটা কি প্রতিদিন ব্যবহারের জন্য ঠিক আছে?",
+      "দীর্ঘদিন টেকার জন্য এটার যত্ন কীভাবে নেব?"
+    ],
+    "answers": [
+      "জি, এই পণ্যে 2 বছরের ম্যানুফ্যাকচারার ওয়ারেন্টি আছে।",
+      "সাইজ চার্ট সঠিক; বেশিরভাগ ক্রেতা তাঁদের নিয়মিত সাইজই অর্ডার করেন।",
+      "আমরা বিশ্বের সব দেশে পাঠাই; গন্তব্যভেদে স্ট্যান্ডার্ড ডেলিভারিতে 2 থেকে 7 দিন লাগে।",
+      "অবশ্যই, ডেলিভারির 14 দিনের মধ্যে ফ্রি রিটার্ন করা যায়।",
+      "জি, ছবিগুলো প্রাকৃতিক আলোতে তোলা, আসল রঙের সাথে মিলে যায়।",
+      "জি, আপনার যা যা দরকার সবই বক্সের ভেতরে দেওয়া থাকে।",
+      "অবশ্যই, এটা প্রতিদিন ব্যবহারের জন্যই তৈরি।",
+      "লেবেলে দেওয়া যত্নের নির্দেশনা মেনে চলুন এবং সরাসরি তাপ থেকে দূরে রাখুন।"
+    ]
+  },
+  "templates": {
+    "productName": "{color} {type}",
+    "productNameNoColor": "{type}",
+    "productNameWithStorage": "{storage} {color} {type}",
+    "shortDescription": "{brand}-এর{colorPart} {type}{materialPart}{storagePart}।",
+    "colorPart": " {color} রঙের",
+    "materialPart": ", {material} দিয়ে তৈরি",
+    "storagePart": ", {storage} স্টোরেজসহ",
+    "description": "{brand} {type}: মার্কেটপ্লেস দামে প্রতিদিনের ব্যবহারের মানসম্মত পণ্য।{materialSentence} আপনার দরজায় কিংবা কাছের পিকআপ পয়েন্টে দ্রুত ডেলিভারি। 14 দিনের মধ্যে ফ্রি রিটার্ন।",
+    "materialSentence": " {material} দিয়ে তৈরি।",
+    "productMetaTitle": "{brand} {name} — অনলাইনে কিনুন",
+    "productMetaDescription": "{shortDescription} দ্রুত ডেলিভারি ও ফ্রি রিটার্ন।",
+    "categoryMetaTitle": "{name} — অনলাইনে কিনুন",
+    "categoryMetaDescription": "অনলাইনে {name} কিনুন: বিশাল সংগ্রহ, দ্রুত ডেলিভারি ও সহজ রিটার্ন।"
+  }
+}
