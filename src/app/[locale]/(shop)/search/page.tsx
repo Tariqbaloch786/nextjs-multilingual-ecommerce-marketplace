@@ -7,6 +7,7 @@ import { routing } from "@/i18n/routing";
 import { loadCatalogParams, resolveSort, serializeCatalogParams, toProductFilters } from "@/lib/catalog-params";
 import type { ProductSort } from "@/lib/catalog-sort";
 import { getCatalogFacets, getCategoryTree, listProducts, searchProductIds } from "@/lib/i18n-db";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -20,12 +21,16 @@ const PAGE_SIZE = 24;
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
-  const { q } = await loadCatalogParams(searchParams);
+  const query = (await loadCatalogParams(searchParams)).q.trim();
   const t = await getTranslations({ locale });
-  return {
-    title: q.trim() ? t("search.resultsFor", { query: q.trim() }) : t("nav.catalog"),
-    robots: { index: false, follow: true },
-  };
+  // noindex, follow; the query is the page's content, so it stays in the canonical URL and the alternates.
+  return pageMetadata({
+    locale,
+    path: "/search",
+    query: query ? new URLSearchParams({ q: query }).toString() : undefined,
+    title: query ? t("search.resultsFor", { query }) : t("nav.catalog"),
+    robots: "noindex",
+  });
 }
 
 /**

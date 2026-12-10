@@ -12,19 +12,46 @@ const AUTOPLAY_MS = 5000;
 const SWIPE_THRESHOLD = 40;
 
 type Props = {
+  /** Active, scheduled `hero` banners from getBanners(locale, "hero"), already in display order. */
   banners: BannerDto[];
   dir: TextDirection;
 };
 
-/** Full-width hero banner carousel: autoplay, dots, arrows, swipe, keyboard arrows. */
-export function HeroCarousel({ banners, dir }: Props) {
+/**
+ * Full-width hero banner carousel: autoplay, dots, arrows, swipe, keyboard arrows.
+ *
+ * Images: the first slide is the page's LCP image (`priority`: preloaded) and the only
+ * one in the server HTML (lazy images in a horizontal track sit inside the browser's
+ * lazy-load distance, so they would all download next to the LCP image). After hydration
+ * the next and previous slides load eagerly so they are ready before autoplay or a swipe
+ * reveals them; a slide's image stays once shown. The home page is ISR, so a banner whose schedule ended
+ * since the page was generated is dropped after mount (and once a minute), like StripBanner.
+ */
+export function HeroCarousel({ banners: scheduled, dir }: Props) {
   const t = useTranslations("carousel");
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  // null until mounted: the first client render matches the server HTML.
+  const [now, setNow] = useState<number | null>(null);
+  /** Banner ids whose image has been shown (and so loaded) already. */
+  const [shownImages, setShownImages] = useState<readonly number[]>([]);
   const pointerStart = useRef<number | null>(null);
+  const banners = now === null ? scheduled : scheduled.filter((banner) => banner.endsAt === null || Date.parse(banner.endsAt) >= now);
   const total = banners.length;
+  const current = total === 0 ? 0 : Math.min(index, total - 1);
+
+  const currentId = banners[current]?.id;
+  useEffect(() => {
+    if (currentId !== undefined) setShownImages((ids) => (ids.includes(currentId) ? ids : [...ids, currentId]));
+  }, [currentId]);
+
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const go = useCallback(
     (next: number) => {
@@ -45,9 +72,9 @@ export function HeroCarousel({ banners, dir }: Props) {
   const autoplay = total > 1 && !paused && !userPaused && !reducedMotion;
   useEffect(() => {
     if (!autoplay) return;
-    const timer = window.setInterval(() => go(index + 1), AUTOPLAY_MS);
+    const timer = window.setInterval(() => go(current + 1), AUTOPLAY_MS);
     return () => window.clearInterval(timer);
-  }, [autoplay, index, go]);
+  }, [autoplay, current, go]);
 
   if (total === 0) return null;
 
@@ -59,10 +86,10 @@ export function HeroCarousel({ banners, dir }: Props) {
     const backward = dir === "rtl" ? "ArrowRight" : "ArrowLeft";
     if (event.key === forward) {
       event.preventDefault();
-      go(index + 1);
+      go(current + 1);
     } else if (event.key === backward) {
       event.preventDefault();
-      go(index - 1);
+      go(current - 1);
     }
   }
 
@@ -77,7 +104,7 @@ export function HeroCarousel({ banners, dir }: Props) {
     if (Math.abs(delta) < SWIPE_THRESHOLD) return;
     // Dragging towards the inline start reveals the next slide.
     const towardsStart = dir === "rtl" ? delta > 0 : delta < 0;
-    go(towardsStart ? index + 1 : index - 1);
+    go(towardsStart ? current + 1 : current - 1);
   }
 
   return (
@@ -97,15 +124,18 @@ export function HeroCarousel({ banners, dir }: Props) {
         onPointerUp={handlePointerUp}
         onPointerCancel={() => (pointerStart.current = null)}
       >
-        <ul
+        <div
           className="flex transition-transform duration-500 ease-out motion-safe-transition"
-          style={{ transform: `translateX(${sign * index * 100}%)` }}
+          style={{ transform: `translateX(${sign * current * 100}%)` }}
           aria-live={autoplay ? "off" : "polite"}
         >
           {banners.map((banner, i) => {
-            const active = i === index;
+            const active = i === current;
+            const mounted = now !== null;
+            const neighbour = mounted && total > 1 && (i === (current + 1) % total || i === (current - 1 + total) % total);
+            const showImage = i === 0 || (mounted && (active || neighbour || shownImages.includes(banner.id)));
             return (
-              <li
+              <div
                 key={banner.id}
                 role="group"
                 aria-roledescription="slide"
@@ -119,34 +149,39 @@ export function HeroCarousel({ banners, dir }: Props) {
                   className="relative block aspect-[2/1] sm:aspect-[16/6] md:aspect-[16/5] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-brand-700"
                   draggable={false}
                 >
-                  <Image
-                    src={banner.imageUrl}
-                    alt=""
-                    fill
-                    sizes="(min-width: 1280px) 1280px, 100vw"
-                    priority={i === 0}
-                    draggable={false}
-                    className="object-cover"
-                  />
+                  {showImage && (
+                    <Image
+                      src={banner.imageUrl}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1280px) 1248px, calc(100vw - 32px)"
+                      priority={i === 0}
+                      fetchPriority={i === 0 ? "high" : undefined}
+                      loading={i === 0 ? undefined : "eager"}
+                      draggable={false}
+                      className="object-cover"
+                    />
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-6 md:p-8">
+                  {/* Bottom padding keeps the text above the pause button and dots (bottom-2 / md:bottom-3, 24 px tall). */}
+                  <div className="absolute inset-x-0 bottom-0 p-4 pb-9 text-white sm:p-6 sm:pb-9 md:p-8 md:pb-11">
                     <h2 className="max-w-3xl text-xl font-extrabold leading-tight drop-shadow sm:text-2xl md:text-4xl">{banner.title}</h2>
                     {banner.subtitle && (
                       <p className="mt-1 line-clamp-2 max-w-2xl text-sm text-white/90 sm:text-base md:mt-2 md:text-lg">{banner.subtitle}</p>
                     )}
                   </div>
                 </Link>
-              </li>
+              </div>
             );
           })}
-        </ul>
+        </div>
       </div>
 
       {total > 1 && (
         <>
           <button
             type="button"
-            onClick={() => go(index - 1)}
+            onClick={() => go(current - 1)}
             aria-label={t("previous")}
             className="absolute start-2 top-1/2 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-foreground shadow hover:bg-white focus-visible:outline-2 focus-visible:outline-brand-700 md:flex"
           >
@@ -154,7 +189,7 @@ export function HeroCarousel({ banners, dir }: Props) {
           </button>
           <button
             type="button"
-            onClick={() => go(index + 1)}
+            onClick={() => go(current + 1)}
             aria-label={t("next")}
             className="absolute end-2 top-1/2 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-foreground shadow hover:bg-white focus-visible:outline-2 focus-visible:outline-brand-700 md:flex"
           >
@@ -171,19 +206,23 @@ export function HeroCarousel({ banners, dir }: Props) {
             >
               {userPaused ? <Play aria-hidden="true" className="size-3" /> : <Pause aria-hidden="true" className="size-3" />}
             </button>
-            <div className="flex gap-1.5" role="tablist" aria-label={t("label")}>
+            {/* Each dot sits in a 24 px tall, at least 24 px wide button (WCAG target size). */}
+            <div className="flex" role="tablist" aria-label={t("label")}>
               {banners.map((banner, i) => (
                 <button
                   key={banner.id}
                   type="button"
                   role="tab"
-                  aria-selected={i === index}
+                  aria-selected={i === current}
                   aria-label={t("goTo", { index: i + 1 })}
                   onClick={() => go(i)}
-                  className={`h-2 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-white ${
-                    i === index ? "w-6 bg-white" : "w-2 bg-white/60 hover:bg-white/80"
-                  }`}
-                />
+                  className={`group flex h-6 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-white ${i === current ? "w-8" : "w-6"}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 rounded-full transition-all ${i === current ? "w-6 bg-white" : "w-2 bg-white/60 group-hover:bg-white/80"}`}
+                  />
+                </button>
               ))}
             </div>
           </div>

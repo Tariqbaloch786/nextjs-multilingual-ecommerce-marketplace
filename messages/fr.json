@@ -1,6 +1,9 @@
 {
   "meta": {
-    "description": "Achetez des millions de produits auprès de milliers de vendeurs, avec livraison rapide et retours faciles."
+    "description": "Achetez des millions de produits auprès de milliers de vendeurs, avec livraison rapide et retours faciles.",
+    "tagline": "Des millions de produits, une livraison rapide et des retours faciles",
+    "homeTitle": "{storeName} : marketplace en ligne avec livraison rapide",
+    "ogImageAlt": "{storeName} : {tagline}"
   },
   "nav": {
     "home": "Accueil",
@@ -364,6 +367,14 @@
       "maxLength": "Ne doit pas dépasser {max} caractères",
       "passwordMismatch": "Les mots de passe ne correspondent pas",
       "phone": "Saisissez un numéro de téléphone valide"
+    },
+    "rateLimited": "Trop de tentatives en peu de temps. Patientez quelques minutes, puis réessayez.",
+    "goHome": "Aller à l'accueil",
+    "notFoundSearch": "Rechercher dans la boutique",
+    "page": {
+      "title": "Une erreur est survenue",
+      "description": "Impossible de charger cette page. Réessayez ou revenez à l'accueil.",
+      "reference": "Code d'erreur : {digest}"
     }
   },
   "empty": {
@@ -986,7 +997,8 @@
         "usage_limit": "Ce code promo a atteint sa limite d'utilisation.",
         "min_total": "Ce code est valable pour les commandes à partir de {amount}.",
         "not_applicable": "Ce code ne s'applique pas aux articles de votre commande.",
-        "generic": "Impossible de vérifier le code. Veuillez réessayer."
+        "generic": "Impossible de vérifier le code. Veuillez réessayer.",
+        "rate_limited": "Trop de vérifications de codes promo. Patientez quelques minutes, puis réessayez."
       }
     },
     "summary": {
@@ -1025,7 +1037,8 @@
       "checkRecipient": "Vérifiez les informations du destinataire.",
       "tooManyOpenOrders": "Vous avez déjà {max} commandes avec paiement à la livraison non réglées. Réceptionnez ou annulez l'une d'elles, ou payez par carte.",
       "uncertain": "Nous n'avons pas pu confirmer que votre commande a bien été passée. Consultez vos commandes avant de réessayer.",
-      "amountTooLarge": "Cette commande est trop importante pour être passée en une seule fois. Retirez quelques articles ou réduisez les quantités, puis réessayez."
+      "amountTooLarge": "Cette commande est trop importante pour être passée en une seule fois. Retirez quelques articles ou réduisez les quantités, puis réessayez.",
+      "rateLimited": "Trop de tentatives de commande. Patientez quelques minutes, puis réessayez."
     },
     "empty": {
       "title": "Il n'y a encore rien à commander",
@@ -1163,6 +1176,14 @@
         "title": "Page introuvable",
         "description": "Cette page d'administration n'existe pas ou votre rôle ne permet pas d'y accéder.",
         "backToDashboard": "Retour au tableau de bord"
+      },
+      "error": {
+        "description": "Impossible de charger cette page d'administration. Réessayez ou revenez au tableau de bord."
+      },
+      "forbidden": {
+        "title": "Accès refusé",
+        "description": "Ce produit appartient à un autre vendeur ; votre compte ne peut donc pas l'ouvrir.",
+        "backToProducts": "Retour aux produits"
       }
     },
     "search": {
@@ -3006,7 +3027,7 @@
     },
     "banners": {
       "title": "Bannières",
-      "description": "Les bannières promotionnelles de la page d'accueil : emplacement, ordre, programmation, lien, ainsi que visuels et textes pour chaque langue.",
+      "description": "Les bannières promotionnelles de la page d'accueil et des pages de catégorie : emplacement, ordre, programmation, lien, ainsi que visuels et textes pour chaque langue.",
       "intro": "Faites glisser la poignée, ou utilisez les flèches du clavier sur celle-ci, pour changer l'ordre. La première bannière d'un emplacement s'affiche en premier.",
       "add": "Nouvelle bannière",
       "addTo": "Ajouter dans « {position} »",
@@ -3036,8 +3057,8 @@
       },
       "positionHints": {
         "hero": "Le grand carrousel en haut de la page d'accueil.",
-        "strip": "Réservé à une future mise en page. La boutique n'affiche pas encore les bannières de type bandeau.",
-        "sidebar": "Réservé à une future mise en page. La boutique n'affiche pas encore les bannières de barre latérale."
+        "strip": "Un bandeau promotionnel étroit sous l'en-tête de la page d'accueil. Plusieurs bannières de type bandeau s'affichent à tour de rôle.",
+        "sidebar": "Des cartes promotionnelles sous les filtres des pages de catégorie, sur les écrans de 1024 px de large ou plus."
       },
       "status": {
         "live": "En ligne",
@@ -3122,7 +3143,9 @@
         "imageAfterSave": "Les visuels pourront être importés une fois la bannière enregistrée.",
         "imageLabel": "Visuel de la bannière ({language})",
         "useEnglishImage": "Utiliser le visuel anglais",
-        "preview": "Aperçu"
+        "preview": "Aperçu",
+        "imageHintStrip": "Arrière-plan du texte, sous un voile sombre aux couleurs de la marque, recadré à la hauteur du bandeau sur toute la largeur de l'écran : tout visuel large sans détail important convient. JPEG, PNG, WebP ou AVIF, 10 Mo maximum.",
+        "imageHintSidebar": "Affiché en 4:3 sur une carte d'environ 280 px de large, idéalement 1200 × 900 px. JPEG, PNG, WebP ou AVIF, 10 Mo maximum."
       },
       "preview": {
         "deviceLabel": "Taille de l'aperçu",
@@ -3134,8 +3157,9 @@
         "untitled": "sans titre",
         "noImage": "Pas encore de visuel",
         "description": "Le rendu de la langue sélectionnée dans le carrousel de la page d'accueil, à la taille réelle de la diapositive.",
-        "notShown": "La boutique n'affiche pas encore cet emplacement. L'aperçu montre le rendu de la bannière dans le carrousel de la page d'accueil.",
-        "fallback": "{language} n'a pas encore de version complète : les clients qui utilisent cette langue voient la bannière anglaise affichée ici."
+        "fallback": "{language} n'a pas encore de version complète : les clients qui utilisent cette langue voient la bannière anglaise affichée ici.",
+        "descriptionStrip": "Le rendu de la langue sélectionnée dans le bandeau promotionnel sous l'en-tête de la page d'accueil, à la largeur réelle de l'écran.",
+        "descriptionSidebar": "Le rendu de la langue sélectionnée sous forme de carte promotionnelle, sous les filtres des pages de catégorie. Affichée uniquement sur les écrans de 1024 px de large ou plus."
       },
       "link": {
         "label": "Destination",

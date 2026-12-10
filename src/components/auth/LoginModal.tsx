@@ -57,8 +57,12 @@ export function LoginModal() {
     void syncAccountData(userId).then(finish);
   }, [isOpen, completing, userId, setCompleting, finish]);
 
-  // Navigating away (back button, a link elsewhere) closes the dialog.
+  // Navigating away (back button, a link elsewhere) closes the dialog. Only a change of path counts:
+  // the dialog is loaded on first open (LazyLoginModal), so it mounts while already open.
+  const shownPathname = useRef(pathname);
   useEffect(() => {
+    if (shownPathname.current === pathname) return;
+    shownPathname.current = pathname;
     const state = useAuthModalStore.getState();
     if (state.isOpen && !state.completing) state.close();
   }, [pathname]);

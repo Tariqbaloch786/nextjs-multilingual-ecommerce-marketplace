@@ -16,7 +16,7 @@
 import type { ConfirmOrderPaymentResult, ResumeOrderPaymentResult } from "@/lib/orders";
 import type { StripeStepResult } from "./StripePayment";
 
-type ActionError = { ok: false; error: "auth_required" | "invalid_input" };
+type ActionError = { ok: false; error: "auth_required" | "invalid_input" } | { ok: false; error: "rate_limited"; retryAfterSec: number };
 export type ResumeResult = ResumeOrderPaymentResult | ActionError;
 export type RecordResult = ConfirmOrderPaymentResult | ActionError;
 
@@ -78,7 +78,8 @@ export async function recordPayment(deps: StripeFlowDeps, number: string): Promi
     if (check.ok) return { kind: "success", confirm: check.status === "processing" };
     if (check.error === "auth_required") return { kind: "sessionExpired", continueAt: "success" };
     if (check.error === "payment_failed") return { kind: "declined", message: null };
-    if (check.error === "provider_unavailable") continue;
+    // Not reachable or throttled: ask again, else leave it to the success page (which polls).
+    if (check.error === "provider_unavailable" || check.error === "rate_limited") continue;
     // not_found / not_payable / invalid_input: the success page shows the order's real state.
     return { kind: "success", confirm: false };
   }

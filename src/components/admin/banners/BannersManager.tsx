@@ -7,13 +7,14 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import { deleteBanner, reorderBanners, setBannerActive } from "@/actions/admin/banners";
 import { BannerEditorDrawer, STATUS_TONES } from "@/components/admin/banners/BannerEditorDrawer";
 import { BANNER_POSITIONS, type BannerPositionCode } from "@/components/admin/banners/banner-form";
+import type { BannerPreviewLabels } from "@/components/admin/banners/preview-labels";
 import { useAdminToast } from "@/components/admin/shell/admin-toast";
 import { Button } from "@/components/admin/ui/Button";
 import { RowActionsMenu, type RowAction } from "@/components/admin/ui/data-table-columns";
 import { EmptyState } from "@/components/admin/ui/EmptyState";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import type { CategoryTreeNode } from "@/components/admin/ui/tree-utils";
-import { LOCALE_CODES, getLocaleConfig } from "@/config/site";
+import { LOCALE_CODES, getLocaleConfig, type LocaleCode } from "@/config/site";
 import { useRouter } from "@/i18n/navigation";
 import type { AdminBannerDto } from "@/lib/admin/banners";
 import { moveItem } from "@/components/admin/ui/ImageUploader";
@@ -44,6 +45,8 @@ export interface BannersManagerProps {
   initialEditor: BannerEditorTarget;
   /** ?edit= named a banner that does not exist. */
   missingEdit: boolean;
+  /** Storefront strings around the banner in every language (editor preview; loadBannerPreviewLabels). */
+  previewLabels: Record<LocaleCode, BannerPreviewLabels>;
 }
 
 /**
@@ -53,7 +56,7 @@ export interface BannersManagerProps {
  * down" in the row menu. The editor drawer opens from ?edit={id} / ?new=1 and
  * keeps the URL in sync while it is open.
  */
-export function BannersManager({ banners, tree, initialEditor, missingEdit }: BannersManagerProps) {
+export function BannersManager({ banners, tree, initialEditor, missingEdit, previewLabels }: BannersManagerProps) {
   const t = useTranslations("admin.banners");
   const notify = useAdminToast();
   const router = useRouter();
@@ -192,6 +195,7 @@ export function BannersManager({ banners, tree, initialEditor, missingEdit }: Ba
           banner={editing}
           defaultPosition={editor?.mode === "new" ? editor.position : "hero"}
           tree={tree}
+          previewLabels={previewLabels}
           onClose={closeEditor}
           onSaved={(banner, created) => {
             setLastSaved(banner);

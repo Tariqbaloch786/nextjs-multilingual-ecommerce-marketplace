@@ -49,7 +49,7 @@ export function PaymentReturnHandler({ number }: { number: string }) {
       try {
         const result = await confirmStripePayment({ number });
         if (cancelled) return;
-        if ((result.ok && result.status === "processing") || (!result.ok && result.error === "provider_unavailable")) {
+        if ((result.ok && result.status === "processing") || (!result.ok && (result.error === "provider_unavailable" || result.error === "rate_limited"))) {
           later();
           return;
         }

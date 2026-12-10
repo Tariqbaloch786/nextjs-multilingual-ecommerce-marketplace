@@ -1,15 +1,18 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CategoryTiles } from "@/components/home/CategoryTiles";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { SectionHeader } from "@/components/home/SectionHeader";
+import { DeferRender } from "@/components/product/DeferRender";
 import { StripBanner } from "@/components/home/StripBanner";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { RecommendedFeed } from "@/components/product/RecommendedFeed";
 import { getLocaleConfig } from "@/config/site";
 import { routing } from "@/i18n/routing";
 import { getBanners, getCategoryTree, listProducts } from "@/lib/i18n-db";
+import { homeMetadata } from "@/lib/seo/page-metadata";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -20,6 +23,12 @@ export const revalidate = 300;
 
 const SECTION_SIZE = 12;
 const FEED_PAGE_SIZE = 20;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) return {};
+  return homeMetadata(locale);
+}
 
 export default async function HomePage({ params }: Props) {
   const { locale } = await params;
@@ -62,16 +71,22 @@ export default async function HomePage({ params }: Props) {
           <CategoryTiles categories={secondLevel} label={t("categories")} />
         </section>
 
-        {sections.map((section, index) => (
+        {sections.map((section) => (
           <section key={section.id} aria-labelledby={section.id}>
             <SectionHeader id={section.id} title={section.title} seeAllHref={section.href} seeAllLabel={t("seeAll")} />
-            <ProductGrid products={section.list.items} priorityCount={index === 0 ? 6 : 0} />
+            {/* Below the hero and the tiles: rendered (and its images fetched) when scrolled near. The first
+                grid starts near the first screen on phones, so only its first row has images in the HTML. */}
+            <DeferRender estimate="grid">
+              <ProductGrid products={section.list.items} deferImagesFrom={2} />
+            </DeferRender>
           </section>
         ))}
 
         <section aria-labelledby="home-recommended">
           <SectionHeader id="home-recommended" title={t("recommended")} />
-          <RecommendedFeed locale={locale} initial={recommended} />
+          <DeferRender estimate="grid">
+            <RecommendedFeed locale={locale} initial={recommended} />
+          </DeferRender>
         </section>
       </div>
     </>

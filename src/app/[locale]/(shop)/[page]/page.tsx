@@ -4,6 +4,8 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
+import { staticParams } from "@/lib/build-phase";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 
 /**
  * Placeholder pages for footer / header destinations that later phases build
@@ -41,14 +43,15 @@ type Props = {
 };
 
 export function generateStaticParams() {
-  return routing.locales.flatMap((locale) => Object.keys(PAGE_TITLES).map((page) => ({ locale, page })));
+  return staticParams(() => routing.locales.flatMap((locale) => Object.keys(PAGE_TITLES).map((page) => ({ locale, page }))));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, page } = await params;
   if (!hasLocale(routing.locales, locale) || !isPageSlug(page)) return {};
   const t = await getTranslations({ locale });
-  return { title: t(PAGE_TITLES[page]) };
+  // "Coming soon" placeholders: no content of their own yet, so noindex (links are followed).
+  return pageMetadata({ locale, path: `/${page}`, title: t(PAGE_TITLES[page]), robots: "noindex" });
 }
 
 export default async function PlaceholderPage({ params }: Props) {

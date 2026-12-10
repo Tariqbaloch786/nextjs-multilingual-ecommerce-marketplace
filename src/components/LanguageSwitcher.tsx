@@ -28,6 +28,8 @@ type Props = {
   tone?: "light" | "dark";
   /** Compact height for the thin top bar. */
   size?: "sm" | "md";
+  /** Where the list opens: "below" the trigger (header) or "above" it (a footer at the bottom of the screen). */
+  placement?: "below" | "above";
 };
 
 const TRIGGER_TONE = {
@@ -35,7 +37,7 @@ const TRIGGER_TONE = {
   light: "border-border bg-surface text-foreground hover:bg-surface-muted focus-visible:outline-brand-700",
 } as const;
 
-export function LanguageSwitcher({ tone = "light", size = "md" }: Props) {
+export function LanguageSwitcher({ tone = "light", size = "md", placement = "below" }: Props) {
   const t = useTranslations("languageSwitcher");
   const locale = useLocale();
   const router = useRouter();
@@ -174,7 +176,9 @@ export function LanguageSwitcher({ tone = "light", size = "md" }: Props) {
           role="listbox"
           aria-label={t("label")}
           onKeyDown={handleListKeyDown}
-          className="absolute end-0 top-full z-50 mt-2 min-w-56 rounded-md border border-border bg-surface p-1 text-foreground shadow-lg"
+          className={`absolute end-0 z-50 min-w-56 rounded-md border border-border bg-surface p-1 text-foreground shadow-lg ${
+            placement === "above" ? "bottom-full mb-2" : "top-full mt-2"
+          }`}
         >
           {LOCALES.map((item) => {
             const selected = item.code === locale;

@@ -115,7 +115,7 @@ export function AdminLocaleSwitcher() {
         <span lang={current.code} className="hidden max-w-32 truncate md:inline">
           {current.nativeName}
         </span>
-        <span aria-hidden="true" className="text-xs uppercase md:hidden">
+        <span aria-hidden="true" className="hidden text-xs uppercase sm:inline md:hidden">
           {current.code.slice(0, 2)}
         </span>
         <ChevronDown aria-hidden="true" className={`size-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />

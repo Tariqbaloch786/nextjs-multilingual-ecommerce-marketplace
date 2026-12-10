@@ -59,7 +59,7 @@ interface Props {
 
 type SubmitPhase = "idle" | "placing" | "paying" | "done";
 type DeliveryError = "pickupInvalid" | "addressGone" | "addressInvalid";
-type PromoFailure = { error: PromoError | "generic"; minTotal?: number };
+type PromoFailure = { error: PromoError | "generic" | "rate_limited"; minTotal?: number };
 /**
  * A card order placed with Stripe whose payment has not succeeded yet. Only
  * the number is kept: every retry asks the server (resumeStripePayment) for
@@ -318,6 +318,7 @@ export function CheckoutView({ initialSummary, pickupPoints, addresses, user, co
       if (result.error === "promo_invalid") setPromoError({ error: result.promoError, minTotal: result.minTotal });
       else if (result.error === "auth_required") sessionExpired();
       else if (result.error === "empty_cart") await reloadSummary(null);
+      else if (result.error === "rate_limited") setPromoError({ error: "rate_limited" });
       else setPromoError({ error: "generic" });
     } catch {
       setPromoError({ error: "generic" });
@@ -441,6 +442,9 @@ export function CheckoutView({ initialSummary, pickupPoints, addresses, user, co
         return;
       case "amount_too_large":
         setFormError(t("errors.amountTooLarge"));
+        return;
+      case "rate_limited":
+        setFormError(t("errors.rateLimited"));
         return;
       default:
         showToast(t("errors.generic"));

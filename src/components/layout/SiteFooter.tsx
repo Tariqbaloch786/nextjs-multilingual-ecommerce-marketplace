@@ -77,12 +77,13 @@ export async function SiteFooter() {
               <h2 id={`footer-${column.title}`} className="mb-3 text-sm font-bold">
                 {t(column.title)}
               </h2>
-              <ul className="space-y-2">
+              {/* 28 px tall links (WCAG target size, with room to spare) on the same 28 px rhythm as before. */}
+              <ul>
                 {column.links.map((link) => (
                   <li key={link.key}>
                     <Link
                       href={link.href}
-                      className="text-sm text-muted-foreground hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                      className="inline-block py-1 text-sm text-muted-foreground hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                     >
                       {t(link.key)}
                     </Link>
@@ -99,15 +100,14 @@ export async function SiteFooter() {
                 { icon: Apple, label: t("appStore") },
                 { icon: Play, label: t("googlePlay") },
               ].map(({ icon: Icon, label }) => (
-                <a
+                // Placeholder badges until the apps exist: plain text, not links (nothing to open or tap).
+                <span
                   key={label}
-                  href="#"
-                  aria-disabled="true"
-                  className="inline-flex items-center gap-2 rounded-sm border border-foreground/80 bg-foreground px-3 py-1.5 text-xs font-medium text-background hover:bg-foreground/90"
+                  className="inline-flex items-center gap-2 rounded-sm border border-foreground/80 bg-foreground px-3 py-1.5 text-xs font-medium text-background"
                 >
                   <Icon aria-hidden="true" className="size-4" />
                   <span>{label}</span>
-                </a>
+                </span>
               ))}
             </div>
 

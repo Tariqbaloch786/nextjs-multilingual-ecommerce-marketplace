@@ -1,6 +1,9 @@
 {
   "meta": {
-    "description": "Compra millones de productos de miles de vendedores con envío rápido y devoluciones fáciles."
+    "description": "Compra millones de productos de miles de vendedores con envío rápido y devoluciones fáciles.",
+    "tagline": "Millones de productos, entrega rápida y devoluciones sencillas",
+    "homeTitle": "{storeName}: marketplace online con entrega rápida",
+    "ogImageAlt": "{storeName}: {tagline}"
   },
   "nav": {
     "home": "Inicio",
@@ -364,6 +367,14 @@
       "maxLength": "Debe tener como máximo {max} caracteres",
       "passwordMismatch": "Las contraseñas no coinciden",
       "phone": "Escribe un número de teléfono válido"
+    },
+    "rateLimited": "Demasiados intentos en poco tiempo. Espera unos minutos e inténtalo de nuevo.",
+    "goHome": "Ir a la página de inicio",
+    "notFoundSearch": "Buscar en la tienda",
+    "page": {
+      "title": "Algo salió mal",
+      "description": "No se pudo cargar esta página. Inténtalo de nuevo o vuelve a la página de inicio.",
+      "reference": "Código de error: {digest}"
     }
   },
   "empty": {
@@ -986,7 +997,8 @@
         "usage_limit": "Este código promocional ya se ha agotado.",
         "min_total": "Este código es válido para pedidos a partir de {amount}.",
         "not_applicable": "Este código no se aplica a los artículos de tu pedido.",
-        "generic": "No se pudo comprobar el código. Inténtalo de nuevo."
+        "generic": "No se pudo comprobar el código. Inténtalo de nuevo.",
+        "rate_limited": "Demasiadas comprobaciones de códigos promocionales. Espera unos minutos e inténtalo de nuevo."
       }
     },
     "summary": {
@@ -1025,7 +1037,8 @@
       "checkRecipient": "Revisa los datos del destinatario.",
       "tooManyOpenOrders": "Ya tienes {max} pedidos con pago contra entrega sin pagar. Recibe o cancela alguno de ellos, o paga con tarjeta.",
       "uncertain": "No pudimos confirmar si tu pedido se ha realizado. Revisa tus pedidos antes de volver a intentarlo.",
-      "amountTooLarge": "Este pedido es demasiado grande para hacerlo de una vez. Quita algunos artículos o reduce las cantidades e inténtalo de nuevo."
+      "amountTooLarge": "Este pedido es demasiado grande para hacerlo de una vez. Quita algunos artículos o reduce las cantidades e inténtalo de nuevo.",
+      "rateLimited": "Demasiados intentos de realizar el pedido. Espera unos minutos e inténtalo de nuevo."
     },
     "empty": {
       "title": "Aún no hay nada para finalizar la compra",
@@ -1163,6 +1176,14 @@
         "title": "Página no encontrada",
         "description": "Esta página de administración no existe o tu rol no tiene acceso a ella.",
         "backToDashboard": "Volver al panel de control"
+      },
+      "error": {
+        "description": "No se pudo cargar esta página de administración. Inténtalo de nuevo o vuelve al panel de control."
+      },
+      "forbidden": {
+        "title": "Acceso denegado",
+        "description": "Este producto pertenece a otro vendedor, así que tu cuenta no puede abrirlo.",
+        "backToProducts": "Volver a los productos"
       }
     },
     "search": {
@@ -3006,7 +3027,7 @@
     },
     "banners": {
       "title": "Banners",
-      "description": "Banners promocionales de la página de inicio: posición, orden, programación, enlace, e imágenes y textos para cada idioma.",
+      "description": "Banners promocionales de la página de inicio y de las páginas de categoría: posición, orden, programación, enlace, e imágenes y textos para cada idioma.",
       "intro": "Arrastra el asa o usa las teclas de flecha sobre ella para cambiar el orden. El primer banner de cada posición es el que se muestra primero.",
       "add": "Nuevo banner",
       "addTo": "Añadir a {position}",
@@ -3036,8 +3057,8 @@
       },
       "positionHints": {
         "hero": "El carrusel grande de la parte superior de la página de inicio.",
-        "strip": "Reservado para un diseño futuro. La tienda aún no muestra banners de franja.",
-        "sidebar": "Reservado para un diseño futuro. La tienda aún no muestra banners en la barra lateral."
+        "strip": "Una franja promocional delgada bajo la cabecera de la página de inicio. Si hay varios banners de franja, se van alternando.",
+        "sidebar": "Tarjetas promocionales bajo los filtros de las páginas de categoría, en pantallas de 1024 px de ancho o más."
       },
       "status": {
         "live": "Publicado",
@@ -3122,7 +3143,9 @@
         "imageAfterSave": "Podrás subir imágenes después de guardar el banner.",
         "imageLabel": "Imagen del banner en {language}",
         "useEnglishImage": "Usar la imagen en inglés",
-        "preview": "Vista previa"
+        "preview": "Vista previa",
+        "imageHintStrip": "Fondo detrás del texto, bajo una capa oscura del color de la marca, recortado a la altura de la franja en todo el ancho de la pantalla: sirve cualquier imagen panorámica sin detalles importantes. JPEG, PNG, WebP o AVIF, hasta 10 MB.",
+        "imageHintSidebar": "Se muestra en 4:3 en una tarjeta de unos 280 px de ancho, idealmente de 1200 × 900 px. JPEG, PNG, WebP o AVIF, hasta 10 MB."
       },
       "preview": {
         "deviceLabel": "Tamaño de la vista previa",
@@ -3134,8 +3157,9 @@
         "untitled": "sin título",
         "noImage": "Aún no hay imagen",
         "description": "Cómo se ve el idioma seleccionado en el carrusel de la página de inicio, al tamaño real de la diapositiva.",
-        "notShown": "La tienda aún no muestra esta posición. La vista previa muestra cómo se vería el banner en el carrusel de la página de inicio.",
-        "fallback": "{language} aún no tiene una versión completa, así que los compradores que usan este idioma ven el banner en inglés que se muestra aquí."
+        "fallback": "{language} aún no tiene una versión completa, así que los compradores que usan este idioma ven el banner en inglés que se muestra aquí.",
+        "descriptionStrip": "Cómo se ve el idioma seleccionado en la franja promocional bajo la cabecera de la página de inicio, al ancho real de la pantalla.",
+        "descriptionSidebar": "Cómo se ve el idioma seleccionado como tarjeta promocional bajo los filtros de las páginas de categoría. Solo se muestra en pantallas de 1024 px de ancho o más."
       },
       "link": {
         "label": "Abre",

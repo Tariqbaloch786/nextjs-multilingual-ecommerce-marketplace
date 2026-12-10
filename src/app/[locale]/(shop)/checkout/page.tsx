@@ -16,6 +16,7 @@ import { requirePageUser } from "@/lib/auth/session";
 import { getPickupPoints } from "@/lib/i18n-db";
 import { getCheckoutSummary, getUserOrders } from "@/lib/orders";
 import { getClientPaymentConfig } from "@/lib/payments";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: "checkout" });
-  return { title: t("title"), robots: { index: false, follow: false } };
+  return pageMetadata({ locale, path: "/checkout", title: t("title"), robots: "private" });
 }
 
 /**

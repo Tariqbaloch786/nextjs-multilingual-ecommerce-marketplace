@@ -34,7 +34,7 @@ export function AdminTopBar({ user }: { user: AdminShellUser }) {
       </button>
       <Link
         href="/admin"
-        className="min-w-0 flex-1 truncate rounded-xs text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:hidden"
+        className="line-clamp-2 min-w-0 flex-1 rounded-xs text-sm leading-tight font-bold wrap-break-word focus-visible:outline-2 sm:text-base focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:hidden"
       >
         {t("title")}
       </Link>

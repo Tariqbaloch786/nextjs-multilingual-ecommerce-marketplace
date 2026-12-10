@@ -245,7 +245,8 @@ export function SearchBar({ popular, initialQuery = "" }: Props) {
       </div>
 
       {showList && (
-        <div className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-md border border-border bg-surface shadow-lg">
+        // Phones: the box shares the header row with the logo, so the list spans the screen below the header instead.
+        <div className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-md border border-border bg-surface shadow-lg max-md:fixed max-md:inset-x-2 max-md:top-14 max-md:max-h-[calc(100dvh-4rem)] max-md:overflow-y-auto">
           {!needle && recent.length > 0 && (
             <div className="flex items-center justify-between px-3 pt-2 text-xs text-muted-foreground">
               <span>{t("recent")}</span>
@@ -284,15 +285,15 @@ export function SearchBar({ popular, initialQuery = "" }: Props) {
                   )}
                   {item.kind === "category" && <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
                   {item.kind === "all" ? (
-                    <span className="truncate text-brand-700">{t("showAll", { query: item.value })}</span>
+                    <span className="line-clamp-2 min-w-0 flex-1 wrap-break-word text-brand-700">{t("showAll", { query: item.value })}</span>
                   ) : item.kind === "product" ? (
                     // Same "Brand / Name" pattern as ProductCard; names in the DB no longer contain the brand.
-                    <span className="min-w-0 flex-1 truncate">
+                    <span className="line-clamp-2 min-w-0 flex-1 wrap-break-word">
                       {item.product.brandName && <span className="font-semibold">{highlight(item.product.brandName, needle)} / </span>}
                       {highlight(item.value, needle)}
                     </span>
                   ) : (
-                    <span className="min-w-0 flex-1 truncate">{highlight(item.value, needle)}</span>
+                    <span className="line-clamp-2 min-w-0 flex-1 wrap-break-word">{highlight(item.value, needle)}</span>
                   )}
                   {item.kind === "product" && (
                     <span className="shrink-0 text-sm font-semibold text-brand-700">

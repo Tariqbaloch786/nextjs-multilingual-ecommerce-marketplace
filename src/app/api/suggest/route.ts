@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getLocaleConfig, isLocaleCode, type LocaleCode } from "@/config/site";
 import { getSuggestions } from "@/lib/i18n-db";
 import { memoCache } from "@/lib/memo-cache";
-import { rateLimit } from "@/lib/rate-limit";
+import { consumeRateLimit, retryAfterSeconds } from "@/lib/rate-limit";
 import { ipFromHeaders, ipRateLimitKey } from "@/lib/request-ip";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +25,11 @@ export async function GET(request: Request): Promise<Response> {
   // forwarding headers sent by the client itself are ignored. Without an IP the endpoint is not limited
   // (it is cached and cheap) rather than putting every visitor into one shared bucket.
   const ip = ipRateLimitKey(ipFromHeaders(request.headers));
-  if (ip && !rateLimit(`suggest:${ip}`, RATE_LIMIT)) {
-    return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: { "Retry-After": "10" } });
+  if (ip) {
+    const limited = await consumeRateLimit(`suggest:${ip}`, RATE_LIMIT);
+    if (!limited.allowed) {
+      return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: { "Retry-After": String(retryAfterSeconds(limited)), "Cache-Control": "no-store" } });
+    }
   }
 
   const url = new URL(request.url);

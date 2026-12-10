@@ -160,7 +160,7 @@ function DesktopPanel({ tree, panelRef }: { tree: CategoryNode[]; panelRef: Reac
         isRoot ? "font-bold" : "ps-6 text-foreground/90"
       } ${activeId === node.id ? "bg-brand-50 text-brand-700" : "hover:bg-surface-muted"}`}
     >
-      <span className="truncate">{node.name}</span>
+      <span className="min-w-0 wrap-break-word">{node.name}</span>
       <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
     </Link>
   );
@@ -270,7 +270,9 @@ function MobileDrawer({
       role="dialog"
       aria-modal="true"
       aria-label={t("menuLabel")}
-      className="fixed inset-0 z-50 flex flex-col bg-surface"
+      // The drawer renders inside the sticky header (its own stacking context), so the mobile tab bar
+      // (fixed, 53 px + the safe area) paints over its bottom edge: keep the footer above it.
+      className="fixed inset-0 z-50 flex flex-col bg-surface pb-[calc(3.5rem+env(safe-area-inset-bottom))]"
     >
       <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-2">
         {path.length > 0 ? (
@@ -285,7 +287,7 @@ function MobileDrawer({
         ) : (
           <span className="w-9" aria-hidden="true" />
         )}
-        <h2 className="min-w-0 flex-1 truncate text-center text-base font-bold">{current?.name ?? t("title")}</h2>
+        <h2 className="line-clamp-2 min-w-0 flex-1 text-center text-base leading-tight font-bold wrap-break-word">{current?.name ?? t("title")}</h2>
         <button
           type="button"
           onClick={onClose}
@@ -330,9 +332,9 @@ function MobileDrawer({
         ))}
       </ul>
 
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-4 py-3">
         <CitySelector />
-        <LanguageSwitcher tone="light" size="sm" />
+        <LanguageSwitcher tone="light" size="sm" placement="above" />
       </div>
     </div>
   );

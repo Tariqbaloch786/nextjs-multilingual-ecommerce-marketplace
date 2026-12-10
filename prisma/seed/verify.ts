@@ -19,6 +19,7 @@ import { BANNERS, CUSTOMER_EMAIL, MISSING_TRANSLATIONS, PENDING_QUESTIONS, PENDI
 import { verifyAdminData } from "./verify-admin";
 import { verifyShopperData } from "./verify-shoppers";
 import { verifyStoreData } from "./verify-store";
+import { verifyTranslationCoverage } from "./verify-translations";
 
 const problems: string[] = [];
 const expect = (condition: boolean, message: string) => {
@@ -243,6 +244,9 @@ async function main(): Promise<void> {
 
   // Currencies, store profile, strip / sidebar banners, meta texts, the missing translation (Phase 6.1).
   await verifyStoreData(expect);
+
+  // Translation coverage (npm run check:db-i18n -- --expect-seed): exactly the gaps the seed leaves on purpose.
+  await verifyTranslationCoverage(expect);
 
   if (problems.length > 0) {
     console.error("VERIFY FAILED:\n  " + problems.join("\n  "));

@@ -179,6 +179,7 @@ export function OrderPaymentActions({ number, canCancel, resume, focusAfterId }:
       if (!resumed.ok) {
         if (resumed.error === "not_payable") finish("notPayable");
         else if (resumed.error === "auth_required") setError(tData("authRequired"));
+        else if (resumed.error === "rate_limited") setError(tErrors("rateLimited"));
         else setError(tErrors("generic"));
         return;
       }
@@ -213,6 +214,9 @@ export function OrderPaymentActions({ number, canCancel, resume, focusAfterId }:
           // Stripe accepted the payment but could not be asked about it: "Complete payment" again
           // (or the abandoned-order sweep) records it once Stripe answers.
           finish("processing");
+          break;
+        case "rate_limited":
+          setError(tErrors("rateLimited"));
           break;
         default:
           setError(tErrors("generic"));

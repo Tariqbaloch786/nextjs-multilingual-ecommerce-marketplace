@@ -66,7 +66,7 @@ export function FavoritesView() {
   return (
     <div>
       <p className="mb-4 text-sm text-muted-foreground">{t("count", { count: products.length })}</p>
-      <ProductGrid products={products} priorityCount={6} />
+      <ProductGrid products={products} eagerCount={6} />
     </div>
   );
 }

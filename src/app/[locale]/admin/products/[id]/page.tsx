@@ -1,6 +1,6 @@
 import { ExternalLink, Star } from "lucide-react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { forbidden, notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { AuditLogPanel } from "@/components/admin/audit/AuditLogPanel";
@@ -10,7 +10,7 @@ import { buttonClasses } from "@/components/admin/ui/Button";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { getLocaleConfig } from "@/config/site";
 import { routing } from "@/i18n/routing";
-import { isAdmin, requireStaffPage } from "@/lib/admin/access";
+import { AdminAccessError, assertProductAccess, getStaffUser, isAdmin, requireStaffPage, type StaffUser } from "@/lib/admin/access";
 import { getProductEditorData, getProductEditorOptions, getProductTitle } from "@/lib/admin/products";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
@@ -22,14 +22,44 @@ function parseId(raw: string): number | null {
   return id > 0 && id <= 2_147_483_647 ? id : null;
 }
 
+type ProductAccess = "ok" | "forbidden" | "not_found";
+
+/** Whether the user may open product `id` (used by the metadata and the page). */
+async function productAccessFor(user: StaffUser, id: number): Promise<ProductAccess> {
+  try {
+    await assertProductAccess(user, id);
+    return "ok";
+  } catch (error) {
+    if (error instanceof AdminAccessError && (error.code === "forbidden" || error.code === "not_found")) return error.code;
+    throw error;
+  }
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params;
+  const { locale, id: raw } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
+  const id = parseId(raw);
+  const user = await getStaffUser();
+  // The 403 / 404 views get their own title (Next.js keeps the page's metadata for them).
+  const access = user && id !== null ? await productAccessFor(user, id) : "ok";
+  if (access === "forbidden") return { title: (await getTranslations({ locale, namespace: "admin.shell.forbidden" }))("title") };
+  if (access === "not_found" || id === null) return { title: (await getTranslations({ locale, namespace: "admin.shell.notFound" }))("title") };
   const t = await getTranslations({ locale, namespace: "admin.products.editor" });
   return { title: t("editTitle") };
 }
 
-/** /admin/products/{id} — edit a product (sellers: their own products only, otherwise 404). */
+/**
+ * Product access for the editor: unknown ids → 404; another seller's product
+ * (or any product for an unlinked seller) → 403 (forbidden()). Product ids are
+ * public on the storefront (/p/{id}), so the 403 reveals nothing new.
+ */
+async function requireEditableProduct(user: StaffUser, id: number): Promise<void> {
+  const access = await productAccessFor(user, id);
+  if (access === "forbidden") forbidden();
+  if (access === "not_found") notFound();
+}
+
+/** /admin/products/{id} — edit a product (sellers: their own products only; another seller's → 403, unknown → 404). */
 export default async function EditProductPage({ params }: Props) {
   const { locale, id: raw } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
@@ -37,6 +67,7 @@ export default async function EditProductPage({ params }: Props) {
   const id = parseId(raw);
   const user = await requireStaffPage(locale, `/admin/products/${encodeURIComponent(raw)}`);
   if (id === null) notFound();
+  await requireEditableProduct(user, id);
 
   const [data, options, title, t, tProducts, tNav, tCommon, format] = await Promise.all([
     getProductEditorData(user, locale, id),

@@ -6,6 +6,7 @@ import { hasLocale } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { RichText } from "@/components/RichText";
+import { DeferRender } from "@/components/product/DeferRender";
 import { DeliveryBox } from "@/components/product/DeliveryBox";
 import { ProductBuyBox } from "@/components/product/ProductBuyBox";
 import { ProductGallery } from "@/components/product/ProductGallery";
@@ -16,8 +17,7 @@ import { RecentlyViewed } from "@/components/product/RecentlyViewed";
 import { ReviewsSection } from "@/components/product/ReviewsSection";
 import { SpecsTable } from "@/components/product/SpecsTable";
 import { Stars } from "@/components/product/Stars";
-import { LOCALE_CODES } from "@/config/site";
-import { Link, redirect } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { getMoney } from "@/lib/currency";
 import {
@@ -31,25 +31,39 @@ import {
 } from "@/lib/i18n-db";
 import { jsonLdScript } from "@/lib/json-ld";
 import { richTextToPlainText } from "@/lib/rich-text";
+import { truncateDescription } from "@/lib/seo/metadata";
+import { pageMetadata } from "@/lib/seo/page-metadata";
+import { localizedUrl, slugPaths } from "@/lib/seo/urls";
+import { breadcrumbJsonLd, catalogBreadcrumbs, productJsonLd } from "@/lib/seo/structured-data";
+import { productForRoute } from "./product-route";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
 };
 
-export const dynamic = "force-dynamic";
+/**
+ * ISR: nothing is prerendered at build time; each product page is rendered on its first
+ * request and cached for 5 minutes (admin changes revalidate it at once through
+ * revalidateStorefront). The server tree reads no cookies, headers or session: the
+ * signed-in parts (cart, favorites, review votes, the login dialog) are client-side.
+ */
+export const revalidate = 300;
+
+export function generateStaticParams(): { slug: string }[] {
+  return [];
+}
 
 const KEY_SPECS = 5;
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-/** `/p/{id}`: banner links and the admin's "View on store" use the numeric product id. */
-const PRODUCT_ID = /^\d{1,10}$/;
-const META_DESCRIPTION_MAX = 300;
+/** Images offered to Open Graph / Twitter. */
+const SOCIAL_IMAGES = 4;
 
 /** Plain-text summary for meta / JSON-LD: the short description, else the description without Markdown. */
 function summaryOf(product: ProductDetails): string | undefined {
-  const text = product.shortDescription?.trim() || richTextToPlainText(product.description).replace(/\s+/g, " ").trim();
-  if (!text) return undefined;
-  return text.length > META_DESCRIPTION_MAX ? `${text.slice(0, META_DESCRIPTION_MAX - 1).trimEnd()}…` : text;
+  return truncateDescription(product.shortDescription?.trim() || richTextToPlainText(product.description));
 }
+
+/** The product page in this locale: /p/{the locale's slug, or the English one when the product has no row here}. */
+const productPath = (product: ProductDetails) => `/p/${encodeURIComponent(product.slug)}`;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -57,53 +71,34 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProductBySlug(locale, slug);
   if (!product) return {};
   const slugs = await getProductSlugs(product.id);
-  const languages: Record<string, string> = {};
-  for (const code of LOCALE_CODES) {
-    const localizedSlug = slugs[code];
-    if (localizedSlug) languages[code] = `/${code}/p/${localizedSlug}`;
-  }
-  if (slugs.en) languages["x-default"] = `/en/p/${slugs.en}`;
-  const summary = summaryOf(product);
-  return {
+  return pageMetadata({
+    locale,
+    path: productPath(product),
+    paths: slugPaths("/p", slugs),
     // Meta title (seeded ones start with the brand) or "Brand Name"; the layout's "%s | {storeName}" template adds the
     // locale's store name (admin Settings) — meta titles never contain it. The admin SEO previews show the same.
     title: product.metaTitle || (product.brand ? `${product.brand.name} ${product.name}` : product.name),
-    description: product.metaDescription ?? summary,
-    alternates: { canonical: `/${locale}/p/${product.slug}`, languages },
-    openGraph: { title: product.name, description: summary, images: product.images.slice(0, 1) },
-  };
+    description: truncateDescription(product.metaDescription) ?? summaryOf(product),
+    robots: "index",
+    images: product.images.slice(0, SOCIAL_IMAGES).map((url) => ({ url, alt: product.imageAlts[url] ?? product.name })),
+  });
 }
 
 /**
- * Product page (Wildberries layout): gallery on the left, sticky buy box on
+ * Product page (marketplace layout): gallery on the left, sticky buy box on
  * the right; description, specifications, reviews, Q&A, similar and recently
  * viewed products below. The second variant axis is always labelled by its
  * attribute's translated name.
  *
- * URLs: `/p/{slug}` with the slug of the current locale. A product without a row
- * in the locale renders its English text at its English slug; a known slug that
- * is not the locale's own (the English one, or another letter case) redirects to
- * it, and `/p/{id}` redirects (307) to the product's slug — to the English page
- * when another product owns that English slug in this locale. Inactive products 404.
+ * URLs, redirects and 404s: see productForRoute (./product-route.ts), which the
+ * segment layout runs first so they keep their status codes despite loading.tsx.
  */
 export default async function ProductPage({ params }: Props) {
   const { locale, slug } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
 
-  const product = await getProductBySlug(locale, slug);
-  if (!product) {
-    if (PRODUCT_ID.test(slug)) {
-      const slugs = await getProductSlugs(Number(slug), { activeOnly: true });
-      const own = slugs[locale];
-      if (own) redirect({ href: `/p/${own}`, locale });
-      // Left out: another product owns the English slug in this locale, so only the English page shows this one.
-      const english = slugs[routing.defaultLocale];
-      if (english) redirect({ href: `/p/${english}`, locale: routing.defaultLocale });
-    }
-    notFound();
-  }
-  if (product.slug !== slug) redirect({ href: `/p/${product.slug}`, locale });
+  const product = await productForRoute(locale, slug);
 
   const [summary, reviews, questions, similar, t, format, money] = await Promise.all([
     getReviewSummary(product.id),
@@ -118,33 +113,31 @@ export default async function ProductPage({ params }: Props) {
   const textLang = product.textLocale !== locale ? product.textLocale : undefined;
   const hasDescription = product.description.trim() !== "";
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
+  const productUrl = localizedUrl(locale, productPath(product));
+  const productLd = productJsonLd({
+    url: productUrl,
     name: product.name,
-    image: product.images,
     description: summaryOf(product),
+    images: product.images,
     sku: product.sku,
-    brand: product.brand ? { "@type": "Brand", name: product.brand.name } : undefined,
+    brandName: product.brand?.name,
+    categoryName: product.category.name || undefined,
     // The offer is what this locale's page shows: the USD price converted to the display currency.
-    offers: {
-      "@type": "Offer",
-      url: `${SITE_URL}/${locale}/p/${product.slug}`,
-      priceCurrency: money.currency.code,
-      price: money.fromUsd(product.price),
-      availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      itemCondition: "https://schema.org/NewCondition",
-      seller: { "@type": "Organization", name: product.seller.name },
-    },
-    aggregateRating:
-      product.reviewsCount > 0
-        ? { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewsCount, bestRating: 5, worstRating: 1 }
-        : undefined,
-  };
+    price: money.fromUsd(product.price),
+    currency: money.currency.code,
+    inStock: product.inStock,
+    sellerName: product.seller.name || undefined,
+    rating: product.rating,
+    reviewsCount: product.reviewsCount,
+  });
+  const breadcrumbLd = breadcrumbJsonLd(
+    catalogBreadcrumbs({ locale, homeName: t("nav.home"), categories: product.breadcrumbs, current: { name: product.name, url: productUrl } }),
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-4 md:py-6">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(productLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbLd) }} />
       <Breadcrumbs items={product.breadcrumbs} />
 
       <ProductSelectionProvider product={product}>
@@ -153,7 +146,7 @@ export default async function ProductPage({ params }: Props) {
             <ProductGallery title={product.name} alts={product.imageAlts} />
           </div>
 
-          <div className="min-w-0 space-y-5 lg:sticky lg:top-24 lg:self-start">
+          <div className="min-w-0 space-y-5 lg:sticky lg:top-28 lg:self-start">
             <ProductBuyBox isClothing={isClothing} />
             <DeliveryBox deliveryDays={product.deliveryDays} />
 
@@ -211,12 +204,15 @@ export default async function ProductPage({ params }: Props) {
           </section>
         )}
 
-        <div className="scroll-mt-24">
-          <SpecsTable id="specs" title={t("product.specs")} attributes={product.attributes} />
-        </div>
+        <SpecsTable id="specs" title={t("product.specs")} attributes={product.attributes} />
 
-        <ReviewsSection productId={product.id} summary={summary} initial={reviews} />
-        <QuestionsSection productId={product.id} questions={questions} />
+        {/* Below the fold: rendered when scrolled near (#reviews links render it on demand). */}
+        <DeferRender>
+          <ReviewsSection productId={product.id} summary={summary} initial={reviews} />
+        </DeferRender>
+        <DeferRender>
+          <QuestionsSection productId={product.id} questions={questions} />
+        </DeferRender>
 
         {similar.length > 0 && (
           <section aria-labelledby="similar-title">

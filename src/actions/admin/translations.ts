@@ -48,7 +48,7 @@ import {
   type TranslateManyResult,
   type UpdateTranslationResult,
 } from "@/lib/admin/translations";
-import { rateLimit } from "@/lib/rate-limit";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { isValidSlug, normalizeSlugInput } from "@/lib/slugify";
 
 export type TranslationFailureReason = "translator" | "rate_limited" | "no_source";
@@ -170,7 +170,7 @@ export async function translateEntityAction(input: unknown): Promise<Translation
   return run<TranslateEntityResult>(async (user) => {
     const parsed = parseAdminInput(translateSchema, input);
     if (!parsed.ok) return { ok: false, error: "validation", fieldErrors: parsed.fieldErrors };
-    if (!rateLimit(`admin-translate:${user.id}`, TRANSLATE_LIMIT)) return rateLimited;
+    if (!(await consumeRateLimit(`admin-translate:${user.id}`, TRANSLATE_LIMIT)).allowed) return rateLimited;
     const result = await translateEntity(user, parsed.data.type, parsed.data.id, parsed.data.mode, { locales: parsed.data.locales });
     if (result.translated.length > 0) await revalidateTranslations([{ type: parsed.data.type, id: parsed.data.id }]);
     return { ok: true, ...result };
@@ -217,7 +217,7 @@ export async function bulkTranslate(input: unknown): Promise<TranslationActionRe
     if (!parsed.ok) return { ok: false, error: "validation", fieldErrors: parsed.fieldErrors };
     const refs = refsOf(parsed.data.keys);
     if (!refs) return invalidKeys;
-    if (!rateLimit(`admin-translate-bulk:${user.id}`, BULK_TRANSLATE_LIMIT)) return rateLimited;
+    if (!(await consumeRateLimit(`admin-translate-bulk:${user.id}`, BULK_TRANSLATE_LIMIT)).allowed) return rateLimited;
     const result = await translateMany(user, refs, parsed.data.mode, { locales: parsed.data.locales });
     if (result.rows > 0) await revalidateTranslations(refs);
     return { ok: true, ...result };

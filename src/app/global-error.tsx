@@ -1,18 +1,11 @@
 "use client";
 
+import { RotateCcw, TriangleAlert } from "lucide-react";
 import { useParams } from "next/navigation";
-import {
-  NextIntlClientProvider,
-  useTranslations,
-  type AbstractIntlMessages,
-} from "next-intl";
+import { NextIntlClientProvider, useTranslations, type AbstractIntlMessages } from "next-intl";
 import { useEffect, useState } from "react";
-import {
-  DEFAULT_LOCALE,
-  getLocaleConfig,
-  isLocaleCode,
-  type LocaleCode,
-} from "@/config/site";
+import { ErrorState, errorPrimaryButtonClass, errorSecondaryButtonClass } from "@/components/errors/ErrorState";
+import { DEFAULT_LOCALE, getLocaleConfig, isLocaleCode, type LocaleCode } from "@/config/site";
 import { fontClassFor, fontVariables } from "@/lib/fonts";
 import "./globals.css";
 
@@ -21,41 +14,57 @@ type Props = {
   reset: () => void;
 };
 
+/** The locale's messages, falling back to the default locale's when that chunk cannot be loaded. */
+async function loadMessages(locale: LocaleCode): Promise<{ locale: LocaleCode; messages: AbstractIntlMessages }> {
+  try {
+    const mod = await import(`../../messages/${locale}.json`);
+    return { locale, messages: mod.default as AbstractIntlMessages };
+  } catch (error) {
+    if (locale === DEFAULT_LOCALE) throw error;
+    const mod = await import(`../../messages/${DEFAULT_LOCALE}.json`);
+    return { locale: DEFAULT_LOCALE, messages: mod.default as AbstractIntlMessages };
+  }
+}
+
 /**
  * Last-resort error boundary. It replaces the root layout
- * (src/app/[locale]/layout.tsx) when that layout itself fails, so it has to
- * render <html> and <body> and cannot rely on the locale provider. The
- * messages for the current locale are loaded lazily on the client.
+ * (src/app/[locale]/layout.tsx) when that layout itself fails, so it renders
+ * its own <html> and <body> and cannot rely on the layout's providers: the
+ * messages of the current locale are loaded on the client. "Try again"
+ * reloads the page (the failed part is the server-rendered root layout, which
+ * a client-side reset cannot re-fetch); the home link is a full navigation.
  */
-export default function GlobalError({ error, reset }: Props) {
+export default function GlobalError({ error }: Props) {
   const params = useParams<{ locale?: string }>();
   const requested = params?.locale;
-  const locale: LocaleCode =
-    requested && isLocaleCode(requested) ? requested : DEFAULT_LOCALE;
-  const { dir } = getLocaleConfig(locale);
-  const [messages, setMessages] = useState<AbstractIntlMessages | null>(null);
+  const locale: LocaleCode = requested && isLocaleCode(requested) ? requested : DEFAULT_LOCALE;
+  const [loaded, setLoaded] = useState<{ locale: LocaleCode; messages: AbstractIntlMessages } | null>(null);
 
   useEffect(() => {
-    // Error reporting service integration comes in a later phase.
     console.error(error);
   }, [error]);
 
   useEffect(() => {
     let active = true;
-    import(`../../messages/${locale}.json`).then((mod) => {
-      if (active) setMessages(mod.default as AbstractIntlMessages);
-    });
+    loadMessages(locale)
+      .then((result) => {
+        if (active) setLoaded(result);
+      })
+      .catch((loadError: unknown) => console.error(loadError));
     return () => {
       active = false;
     };
   }, [locale]);
 
+  const shown = loaded?.locale ?? locale;
+  const { dir } = getLocaleConfig(shown);
+
   return (
-    <html lang={locale} dir={dir} data-locale={locale} className={fontVariables}>
-      <body className={`${fontClassFor(locale)} min-h-dvh antialiased`}>
-        {messages && (
-          <NextIntlClientProvider locale={locale} messages={messages}>
-            <GlobalErrorContent reset={reset} />
+    <html lang={shown} dir={dir} data-locale={shown} className={fontVariables}>
+      <body className={`${fontClassFor(shown)} min-h-dvh bg-surface-muted antialiased`}>
+        {loaded && (
+          <NextIntlClientProvider locale={loaded.locale} messages={loaded.messages}>
+            <GlobalErrorContent locale={loaded.locale} digest={error.digest} />
           </NextIntlClientProvider>
         )}
       </body>
@@ -63,23 +72,29 @@ export default function GlobalError({ error, reset }: Props) {
   );
 }
 
-function GlobalErrorContent({ reset }: { reset: () => void }) {
+function GlobalErrorContent({ locale, digest }: { locale: LocaleCode; digest?: string }) {
   const t = useTranslations();
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col items-center justify-center px-4 py-16 text-center">
-      <div className="w-full max-w-md rounded-md border border-border bg-surface p-8 shadow-sm">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {t("errors.generic")}
-        </h1>
-        <button
-          type="button"
-          onClick={reset}
-          className="mt-6 inline-flex items-center justify-center rounded-sm bg-brand-700 px-4 py-2 text-sm font-medium text-brand-foreground hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-        >
-          {t("common.retry")}
-        </button>
-      </div>
+    <main>
+      <ErrorState
+        variant="page"
+        icon={<TriangleAlert aria-hidden="true" className="size-10" />}
+        title={t("errors.page.title")}
+        description={t("errors.page.description")}
+        reference={digest ? t("errors.page.reference", { digest }) : undefined}
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <button type="button" onClick={() => window.location.reload()} className={errorPrimaryButtonClass}>
+            <RotateCcw aria-hidden="true" className="size-4" />
+            {t("common.retry")}
+          </button>
+          {/* A full page load: the client router of the failed root layout cannot be trusted. */}
+          <a href={`/${locale}`} className={errorSecondaryButtonClass}>
+            {t("errors.goHome")}
+          </a>
+        </div>
+      </ErrorState>
     </main>
   );
 }

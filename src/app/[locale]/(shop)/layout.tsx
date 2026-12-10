@@ -2,8 +2,7 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
-import { CityModal } from "@/components/layout/CityModal";
-import { MiniCartDrawer } from "@/components/layout/MiniCartDrawer";
+import { LazyCityModal, LazyMiniCartDrawer } from "@/components/layout/LazyShopOverlays";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -12,6 +11,9 @@ import { StoreNameProvider } from "@/components/settings/StoreNameProvider";
 import { StoreSettingsProvider } from "@/components/settings/StoreSettingsProvider";
 import { routing } from "@/i18n/routing";
 import { getCurrencyContext } from "@/lib/currency";
+import { jsonLdScript } from "@/lib/json-ld";
+import { LOGO_SIZE, logoPath } from "@/lib/seo/metadata";
+import { siteJsonLd } from "@/lib/seo/structured-data";
 import { getStoreName } from "@/lib/store-name";
 
 type Props = {
@@ -38,9 +40,12 @@ export default async function ShopLayout({ children, params }: Props) {
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const [{ currency, delivery }, storeName] = await Promise.all([getCurrencyContext(locale), getStoreName(locale)]);
+  // Organization + WebSite (with the search action) on every storefront page.
+  const siteLd = siteJsonLd({ locale, storeName, logoUrl: logoPath(locale, storeName),logoSize: LOGO_SIZE });
 
   return (
     <StoreNameProvider storeName={storeName}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(siteLd) }} />
       <CurrencyProvider currency={currency}>
         <StoreSettingsProvider deliveryFee={delivery.deliveryFee} freeDeliveryThreshold={delivery.freeDeliveryThreshold}>
           <div className="flex min-h-dvh flex-col pb-16 md:pb-0">
@@ -48,8 +53,8 @@ export default async function ShopLayout({ children, params }: Props) {
             <main className="flex-1">{children}</main>
             <SiteFooter />
             <MobileTabBar />
-            <CityModal />
-            <MiniCartDrawer />
+            <LazyCityModal />
+            <LazyMiniCartDrawer />
           </div>
         </StoreSettingsProvider>
       </CurrencyProvider>

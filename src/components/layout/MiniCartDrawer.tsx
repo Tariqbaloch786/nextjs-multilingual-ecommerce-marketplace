@@ -93,8 +93,12 @@ export function MiniCartDrawer() {
     };
   }, [open, close]);
 
-  // Navigating away (back button, a link in the drawer) closes it.
+  // Navigating away (back button, a link in the drawer) closes it. Only a change of path counts:
+  // the drawer is loaded on first open (LazyMiniCartDrawer), so it mounts while already open.
+  const shownPathname = useRef(pathname);
   useEffect(() => {
+    if (shownPathname.current === pathname) return;
+    shownPathname.current = pathname;
     if (useUiStore.getState().miniCartOpen) close();
   }, [pathname, close]);
 

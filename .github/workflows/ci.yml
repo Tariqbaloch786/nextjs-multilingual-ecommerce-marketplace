@@ -1,0 +1,173 @@
+name: CI
+
+# push / pull request: static checks, unit tests and a production build, then the database job
+# (migrations, seed, db:verify, DB tests, Playwright in English).
+# nightly: the same plus Playwright in en, ru and bn (both viewport widths) and a Docker image build.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      e2e_locales:
+        description: "Playwright locales, comma-separated (en, ru, bn, …)"
+        required: false
+        default: "en"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24"
+  # Matches the MySQL service of each job (root:root, database ecommerec_website).
+  DATABASE_URL: mysql://root:root@127.0.0.1:3306/ecommerec_website
+  NEXT_TELEMETRY_DISABLED: "1"
+  CHECKPOINT_DISABLE: "1"
+  PRISMA_HIDE_UPDATE_MESSAGE: "1"
+
+jobs:
+  checks:
+    name: Lint, typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ecommerec_website
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (ESLint, translations, logical CSS)
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      # `next build` prerenders the home page and the layouts from the database.
+      - name: Database (migrations + demo data)
+        run: |
+          npm run db:deploy
+          npm run db:seed
+
+      - name: Build
+        run: npm run build
+
+  e2e:
+    name: DB + e2e (${{ matrix.locale }})
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # One job per locale set: en on push / pull request, en + ru + bn nightly.
+        locale: ${{ fromJSON(github.event_name == 'schedule' && '["en","ru","bn"]' || format('["{0}"]', github.event.inputs.e2e_locales || 'en')) }}
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ecommerec_website
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      E2E_LOCALES: ${{ matrix.locale }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Migrations
+        run: npm run db:deploy
+
+      - name: Demo data
+        run: npm run db:seed
+
+      - name: Verify the demo data
+        run: npm run db:verify
+
+      - name: Database tests
+        run: npm run test:db
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright (${{ matrix.locale }})
+        run: npm run test:e2e
+
+      - name: Upload the Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  docker:
+    name: Docker image
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the app image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runner
+          push: false
+          tags: ecommerec-website:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build the tools image (seed / verify)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: tools
+          push: false
+          tags: ecommerec-website-tools:ci
+          cache-from: type=gha

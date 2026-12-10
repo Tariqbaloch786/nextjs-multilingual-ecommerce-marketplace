@@ -8,12 +8,15 @@ type Props = {
   limit?: number;
 };
 
+/** Anchor targets ("All specifications") clear the sticky header: 57 px on phones, 105 px from md. */
+const ANCHOR_OFFSET = "scroll-mt-20 md:scroll-mt-28";
+
 /** Two-column specifications table built from the product's grouped attributes. */
 export function SpecsTable({ id, title, attributes, limit }: Props) {
   const rows = limit ? attributes.slice(0, limit) : attributes;
   if (rows.length === 0) return null;
   return (
-    <section id={id} aria-labelledby={id ? `${id}-title` : undefined}>
+    <section id={id} aria-labelledby={id ? `${id}-title` : undefined} className={id ? ANCHOR_OFFSET : undefined}>
       <h2 id={id ? `${id}-title` : undefined} className="text-base font-bold md:text-lg">
         {title}
       </h2>

@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, Heart, Minus, Plus } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useProductSelection } from "@/components/product/product-context";
 import { SizeTableModal } from "@/components/product/SizeTableModal";
@@ -28,6 +28,7 @@ export function ProductBuyBox({ isClothing }: Props) {
   const tCart = useTranslations("cart");
   const tCommon = useTranslations("common");
   const format = useFormatter();
+  const locale = useLocale();
   const router = useRouter();
   const {
     product,
@@ -95,7 +96,10 @@ export function ProductBuyBox({ isClothing }: Props) {
             {product.brand.name}
           </Link>
         )}
-        <h1 className="mt-1 text-xl font-bold tracking-tight wrap-break-word hyphens-auto md:text-2xl">{product.name}</h1>
+        {/* A product without a row in this locale shows its English name: mark it, so hyphenation and the font follow the text. */}
+        <h1 lang={product.textLocale !== locale ? product.textLocale : undefined} className="mt-1 text-xl font-bold tracking-tight wrap-break-word hyphens-auto md:text-2xl">
+          {product.name}
+        </h1>
 
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <a href="#reviews" className="inline-flex items-center gap-1.5 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-700">

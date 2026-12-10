@@ -24,6 +24,7 @@ import type { LocaleCode } from "@/config/site";
 import { isProduction, smsEnabled } from "@/lib/env";
 import { fromDbLocale, pickTranslation, toDbLocale, translationFilter } from "@/lib/i18n-db";
 import { prisma } from "@/lib/prisma";
+import { consumeRateLimit, retryAfterSeconds } from "@/lib/rate-limit";
 import { keepsSignInIdentifier, type ContactKind, type ProfileUpdate } from "@/lib/validation/profile";
 
 export interface ProfileDto {
@@ -286,27 +287,16 @@ export const CONTACT_CHANGE_MAX_REQUESTS = 10;
 export const CONTACT_CHANGE_WINDOW_SEC = 15 * 60;
 
 /**
- * Per-user fixed window, in memory (per process, like src/lib/rate-limit.ts;
- * move to Redis with the other limiters when running several instances). The
- * OTP limits per identifier / IP (src/lib/auth/otp.ts) still apply on top.
+ * Per-user fixed window in the rate limiter (src/lib/rate-limit.ts: Redis
+ * when REDIS_URL is set, else process memory). The OTP limits per
+ * identifier / IP (src/lib/auth/otp.ts) still apply on top.
  */
-const contactChangeWindows = new Map<number, { count: number; resetAt: number }>();
+const CONTACT_CHANGE_LIMIT = { limit: CONTACT_CHANGE_MAX_REQUESTS, windowMs: CONTACT_CHANGE_WINDOW_SEC * 1000 };
 
 /** Spends one contact-change request for `userId`; when the window is used up, says how long to wait. */
-export function takeContactChangeSlot(userId: number, now: number = Date.now()): { ok: true } | { ok: false; retryAfterSec: number } {
-  if (contactChangeWindows.size > 10_000) {
-    for (const [key, window] of contactChangeWindows) if (window.resetAt <= now) contactChangeWindows.delete(key);
-  }
-  const window = contactChangeWindows.get(userId);
-  if (!window || window.resetAt <= now) {
-    contactChangeWindows.set(userId, { count: 1, resetAt: now + CONTACT_CHANGE_WINDOW_SEC * 1000 });
-    return { ok: true };
-  }
-  if (window.count >= CONTACT_CHANGE_MAX_REQUESTS) {
-    return { ok: false, retryAfterSec: Math.max(1, Math.ceil((window.resetAt - now) / 1000)) };
-  }
-  window.count += 1;
-  return { ok: true };
+export async function takeContactChangeSlot(userId: number): Promise<{ ok: true } | { ok: false; retryAfterSec: number }> {
+  const result = await consumeRateLimit(`contact-change:${userId}`, CONTACT_CHANGE_LIMIT);
+  return result.allowed ? { ok: true } : { ok: false, retryAfterSec: retryAfterSeconds(result) };
 }
 
 function photosOf(value: Prisma.JsonValue | null): string[] {

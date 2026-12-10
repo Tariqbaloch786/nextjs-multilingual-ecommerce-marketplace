@@ -1,0 +1,8 @@
+# Files that run or are checksummed inside Linux containers keep LF line endings on every checkout,
+# also on Windows with core.autocrlf (a CRLF entrypoint fails in the container, and Prisma checksums
+# migration files byte for byte).
+*.sh text eol=lf
+docker/** text eol=lf
+Dockerfile text eol=lf
+prisma/migrations/**/*.sql text eol=lf
+prisma/migrations/migration_lock.toml text eol=lf

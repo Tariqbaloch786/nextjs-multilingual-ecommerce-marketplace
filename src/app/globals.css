@@ -38,7 +38,7 @@
   --color-muted-foreground: #5f6773;
 
   /* Status colors */
-  --color-success: #16a34a;
+  --color-success: #15803d; /* 5.0:1 on white: AA for small success text (e.g. the delivery box) and under white text */
   --color-success-foreground: #ffffff;
   --color-danger: #dc2626;
   --color-danger-foreground: #ffffff;
@@ -53,13 +53,15 @@
   --radius-lg: 16px;
   --radius-xl: 20px;
 
-  /* Font stacks. The --font-inter / --font-noto-* variables are set on <html>
-     by next/font (see src/lib/fonts.ts); the body picks one stack per locale. */
+  /* Font stacks. Inter is the only web font (Latin / Cyrillic; --font-inter is set on
+     <html> by next/font, see src/lib/fonts.ts); the body picks one stack per locale.
+     Bengali and Chinese use the system fonts their readers' devices ship: no web-font
+     download before the first paint, and Latin characters in those texts stay Inter. */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-bengali: var(--font-noto-bengali), var(--font-inter), ui-sans-serif,
-    system-ui, sans-serif;
-  --font-chinese: var(--font-noto-sc), var(--font-inter), ui-sans-serif,
-    system-ui, sans-serif;
+  --font-bengali: var(--font-inter), "Noto Sans Bengali", "Nirmala UI",
+    "Kohinoor Bangla", "Vrinda", sans-serif;
+  --font-chinese: var(--font-inter), "PingFang SC", "Microsoft YaHei",
+    "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
 }
 
 /* Light theme only in Phase 0. */

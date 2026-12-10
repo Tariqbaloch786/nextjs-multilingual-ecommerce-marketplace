@@ -6,6 +6,7 @@ import { ProfileView } from "@/components/account/ProfileView";
 import { routing } from "@/i18n/routing";
 import { getProfile, phoneSignInAvailable } from "@/lib/account";
 import { requirePageUser } from "@/lib/auth/session";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: "account.profile" });
-  return { title: t("title"), robots: { index: false, follow: false } };
+  return pageMetadata({ locale, path: "/account", title: t("title"), robots: "private" });
 }
 
 /** /account: name, email language, and the verified email / phone change flows. */

@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { IntentLink } from "@/components/layout/IntentLink";
 
 /**
  * Text logo: the store name of the current locale (admin Settings → Store name;
@@ -11,7 +11,7 @@ export function Logo({ storeName, className = "" }: { storeName: string; classNa
   const t = useTranslations("header");
 
   return (
-    <Link
+    <IntentLink
       href="/"
       aria-label={t("goHome")}
       title={storeName}
@@ -23,6 +23,6 @@ export function Logo({ storeName, className = "" }: { storeName: string; classNa
       >
         {storeName}
       </span>
-    </Link>
+    </IntentLink>
   );
 }

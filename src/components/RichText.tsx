@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { parseRichText, type RichBlock, type RichInline } from "@/lib/rich-text";
+import { Fragment, type ReactNode } from "react";
+import { parseRichText, safeRichTextHref, type RichBlock, type RichInline } from "@/lib/rich-text";
 
 /**
  * Renders the safe Markdown subset of `src/lib/rich-text.ts` as React
@@ -11,6 +11,11 @@ import { parseRichText, type RichBlock, type RichInline } from "@/lib/rich-text"
  *
  * Links: only http(s), root-relative and #fragment targets survive parsing;
  * every link gets rel="nofollow ugc noopener", absolute ones open in a new tab.
+ *
+ * Sanitised on render, not only on save: the stored text is parsed here on
+ * every render (whenever and however it was stored), React escapes every text
+ * node, and each link target is checked again with safeRichTextHref right
+ * before it becomes an href — a link that fails renders as its plain label.
  */
 export interface RichTextProps {
   /** Source text (Markdown subset or plain paragraphs). Nothing renders when empty. */
@@ -44,16 +49,22 @@ function renderInline(nodes: readonly RichInline[]): ReactNode[] {
         );
       case "em":
         return <em key={index}>{renderInline(node.children)}</em>;
-      case "link":
-        return node.external ? (
-          <a key={index} href={node.href} rel={LINK_REL} target="_blank" className={LINK_CLASS}>
+      case "link": {
+        // Defence in depth: never trust the AST's href, re-validate it at the last moment.
+        const target = safeRichTextHref(node.href);
+        if (!target) return <Fragment key={index}>{renderInline(node.children)}</Fragment>;
+        return target.external ? (
+          <a key={index} href={target.href} rel={LINK_REL} target="_blank" className={LINK_CLASS}>
             {renderInline(node.children)}
           </a>
         ) : (
-          <a key={index} href={node.href} rel={LINK_REL} className={LINK_CLASS}>
+          <a key={index} href={target.href} rel={LINK_REL} className={LINK_CLASS}>
             {renderInline(node.children)}
           </a>
         );
+      }
+      default:
+        return null;
     }
   });
 }

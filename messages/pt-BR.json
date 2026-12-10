@@ -1,6 +1,9 @@
 {
   "meta": {
-    "description": "Compre milhões de produtos de milhares de vendedores com entrega rápida e devolução fácil."
+    "description": "Compre milhões de produtos de milhares de vendedores com entrega rápida e devolução fácil.",
+    "tagline": "Milhões de produtos, entrega rápida e devolução fácil",
+    "homeTitle": "{storeName}: marketplace on-line com entrega rápida",
+    "ogImageAlt": "{storeName}: {tagline}"
   },
   "nav": {
     "home": "Início",
@@ -364,6 +367,14 @@
       "maxLength": "Deve ter no máximo {max} caracteres",
       "passwordMismatch": "As senhas não coincidem",
       "phone": "Digite um número de telefone válido"
+    },
+    "rateLimited": "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.",
+    "goHome": "Ir para a página inicial",
+    "notFoundSearch": "Buscar na loja",
+    "page": {
+      "title": "Algo deu errado",
+      "description": "Não foi possível carregar esta página. Tente novamente ou volte para a página inicial.",
+      "reference": "Código do erro: {digest}"
     }
   },
   "empty": {
@@ -986,7 +997,8 @@
         "usage_limit": "Este cupom já atingiu o limite de usos.",
         "min_total": "Este cupom vale para pedidos a partir de {amount}.",
         "not_applicable": "Este cupom não se aplica aos itens do seu pedido.",
-        "generic": "Não foi possível verificar o cupom. Tente novamente."
+        "generic": "Não foi possível verificar o cupom. Tente novamente.",
+        "rate_limited": "Muitas verificações de cupom. Aguarde alguns minutos e tente novamente."
       }
     },
     "summary": {
@@ -1025,7 +1037,8 @@
       "checkRecipient": "Verifique os dados do destinatário.",
       "tooManyOpenOrders": "Você já tem {max} pedidos com pagamento na entrega ainda não pagos. Receba ou cancele um deles, ou pague com cartão.",
       "uncertain": "Não foi possível confirmar se o seu pedido foi realizado. Confira seus pedidos antes de tentar novamente.",
-      "amountTooLarge": "Este pedido é grande demais para ser feito de uma só vez. Remova alguns itens ou diminua as quantidades e tente novamente."
+      "amountTooLarge": "Este pedido é grande demais para ser feito de uma só vez. Remova alguns itens ou diminua as quantidades e tente novamente.",
+      "rateLimited": "Muitas tentativas de finalizar o pedido. Aguarde alguns minutos e tente novamente."
     },
     "empty": {
       "title": "Ainda não há nada para finalizar",
@@ -1163,6 +1176,14 @@
         "title": "Página não encontrada",
         "description": "Esta página do painel não existe ou o seu perfil de acesso não permite abri-la.",
         "backToDashboard": "Voltar para a visão geral"
+      },
+      "error": {
+        "description": "Não foi possível carregar esta página do painel. Tente novamente ou volte para a visão geral."
+      },
+      "forbidden": {
+        "title": "Acesso negado",
+        "description": "Este produto pertence a outro vendedor, por isso a sua conta não pode abri-lo.",
+        "backToProducts": "Voltar para os produtos"
       }
     },
     "search": {
@@ -3006,7 +3027,7 @@
     },
     "banners": {
       "title": "Banners",
-      "description": "Banners promocionais da página inicial: posição, ordem, agendamento, link e as artes e textos de cada idioma.",
+      "description": "Banners promocionais da página inicial e das páginas de categoria: posição, ordem, agendamento, link e as artes e textos de cada idioma.",
       "intro": "Arraste a alça ou use as setas do teclado sobre ela para mudar a ordem. O primeiro banner de cada posição é exibido primeiro.",
       "add": "Novo banner",
       "addTo": "Adicionar em {position}",
@@ -3036,8 +3057,8 @@
       },
       "positionHints": {
         "hero": "O carrossel grande no topo da página inicial.",
-        "strip": "Reservado para um layout futuro. A loja ainda não exibe banners em faixa.",
-        "sidebar": "Reservado para um layout futuro. A loja ainda não exibe banners na barra lateral."
+        "strip": "Uma faixa promocional estreita abaixo do cabeçalho da página inicial. Vários banners em faixa se revezam.",
+        "sidebar": "Cartões promocionais abaixo dos filtros das páginas de categoria, em telas a partir de 1024 px de largura."
       },
       "status": {
         "live": "No ar",
@@ -3122,7 +3143,9 @@
         "imageAfterSave": "As imagens podem ser enviadas depois que o banner for salvo.",
         "imageLabel": "Imagem do banner em {language}",
         "useEnglishImage": "Usar a imagem em inglês",
-        "preview": "Prévia"
+        "preview": "Prévia",
+        "imageHintStrip": "Fundo atrás do texto, sob uma sobreposição escura na cor da marca, recortado na altura da faixa em toda a largura da tela: qualquer imagem horizontal sem detalhes importantes funciona. JPEG, PNG, WebP ou AVIF, até 10 MB.",
+        "imageHintSidebar": "Exibida em 4:3 num cartão de cerca de 280 px de largura, de preferência com 1200 × 900 px. JPEG, PNG, WebP ou AVIF, até 10 MB."
       },
       "preview": {
         "deviceLabel": "Tamanho da prévia",
@@ -3134,8 +3157,9 @@
         "untitled": "sem título",
         "noImage": "Ainda sem imagem",
         "description": "Como o idioma selecionado aparece no carrossel da página inicial, no tamanho real do slide.",
-        "notShown": "A loja ainda não exibe esta posição. A prévia mostra como o banner ficaria no carrossel da página inicial.",
-        "fallback": "{language} ainda não tem uma versão completa, então os clientes nesse idioma veem o banner em inglês mostrado aqui."
+        "fallback": "{language} ainda não tem uma versão completa, então os clientes nesse idioma veem o banner em inglês mostrado aqui.",
+        "descriptionStrip": "Como o idioma selecionado aparece na faixa promocional abaixo do cabeçalho da página inicial, na largura real da tela.",
+        "descriptionSidebar": "Como o idioma selecionado aparece como cartão promocional abaixo dos filtros das páginas de categoria. Exibido apenas em telas a partir de 1024 px de largura."
       },
       "link": {
         "label": "Abre",

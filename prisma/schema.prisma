@@ -24,8 +24,11 @@
 
 generator client {
   provider        = "prisma-client-js"
-  // FULLTEXT index on ProductTranslation(name, shortDescription) for search (MariaDB InnoDB).
+  // FULLTEXT index on ProductTranslation(name, shortDescription) for search (InnoDB, MySQL 8 and MariaDB).
   previewFeatures = ["fullTextIndex"]
+  // "native" for the machine that runs `prisma generate`; debian-openssl-3.0.x for the Docker image
+  // (node:24-bookworm-slim) and the Ubuntu CI runners.
+  binaryTargets   = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -248,6 +251,8 @@ model Product {
   @@index([soldCount])
   @@index([rating])
   @@index([createdAt])
+  /// "Big discounts" on the home page, sort=discount and the discount filter (discountPercent > 0).
+  @@index([isActive, discountPercent])
 }
 
 model ProductTranslation {
@@ -821,6 +826,8 @@ model Review {
 
   @@index([productId, isApproved])
   @@index([userId])
+  /// Admin moderation queues: counts per state (pending / approved / hidden) and newest first.
+  @@index([isApproved, moderatedAt, createdAt])
 }
 
 /// One "helpful" vote per user and review.
@@ -853,6 +860,8 @@ model Question {
 
   @@index([productId])
   @@index([userId])
+  /// Admin moderation queues: counts per state (pending / approved / hidden) and newest first.
+  @@index([isApproved, moderatedAt, createdAt])
 }
 
 model Answer {

@@ -8,6 +8,7 @@ import { deleteBanner, loadBanner, saveBanner, uploadBannerImage } from "@/actio
 import { markReviewedAction, translateEntityAction } from "@/actions/admin/translations";
 import { BannerLinkField } from "@/components/admin/banners/BannerLinkField";
 import { BannerPreview } from "@/components/admin/banners/BannerPreview";
+import type { BannerPreviewLabels } from "@/components/admin/banners/preview-labels";
 import {
   BANNER_POSITIONS,
   BANNER_SUBTITLE_MAX,
@@ -40,6 +41,17 @@ import { UPLOAD_ERROR_MESSAGE_KEYS, thumbUrlFor, type UploadErrorCode } from "@/
 export const STATUS_TONES: Record<BannerStatus, BadgeTone> = { live: "success", scheduled: "info", expired: "neutral", inactive: "neutral" };
 
 type RowValues = { title: string; subtitle: string; imageUrl: string };
+
+const PREVIEW_DESCRIPTIONS = {
+  hero: "preview.description",
+  strip: "preview.descriptionStrip",
+  sidebar: "preview.descriptionSidebar",
+} as const satisfies Record<BannerPositionCode, string>;
+const IMAGE_HINTS = {
+  hero: "editor.imageHint",
+  strip: "editor.imageHintStrip",
+  sidebar: "editor.imageHintSidebar",
+} as const satisfies Record<BannerPositionCode, string>;
 const FIELDS = ["title", "subtitle", "imageUrl"] as const;
 
 function emptyTranslations(): Record<LocaleCode, RowValues> {
@@ -85,6 +97,8 @@ export interface BannerEditorProps {
   /** Position of a new banner. */
   defaultPosition: BannerPositionCode;
   tree: readonly CategoryTreeNode[];
+  /** Storefront strings around the banner in every language (preview). */
+  previewLabels: Record<LocaleCode, BannerPreviewLabels>;
   onClose: () => void;
   /** After a successful save (`created` = it was new; the drawer then switches to editing it). */
   onSaved: (banner: AdminBannerDto, created: boolean) => void;
@@ -149,6 +163,7 @@ function BannerForm({
   reload,
   defaultPosition,
   tree,
+  previewLabels,
   onSaved,
   onDeleted,
   onDirtyChange,
@@ -446,7 +461,7 @@ function BannerForm({
               control={form.control}
               name={imageName}
               label={t("editor.image")}
-              description={saved ? t("editor.imageHint") : undefined}
+              description={saved ? t(IMAGE_HINTS[positionValue]) : undefined}
               required={Boolean(saved) && filled(active)}
               render={({ field }) => {
                 const url = typeof field.value === "string" ? field.value : "";
@@ -482,8 +497,16 @@ function BannerForm({
         </TranslationTabs>
       </Section>
 
-      <Section id={`${formId}-preview`} title={t("editor.preview")} description={positionValue === "hero" ? t("preview.description") : t("preview.notShown")}>
-        <BannerPreview imageUrl={previewRow.imageUrl} title={previewRow.title} subtitle={previewRow.subtitle} lang={previewIsFallback ? DEFAULT_LOCALE : locale} />
+      <Section id={`${formId}-preview`} title={t("editor.preview")} description={t(PREVIEW_DESCRIPTIONS[positionValue])}>
+        <BannerPreview
+          position={positionValue}
+          imageUrl={previewRow.imageUrl}
+          title={previewRow.title}
+          subtitle={previewRow.subtitle}
+          lang={previewIsFallback ? DEFAULT_LOCALE : locale}
+          locale={locale}
+          labels={previewLabels[locale]}
+        />
         {previewIsFallback && <p className="text-xs text-muted-foreground">{t("preview.fallback", { language: languageOf(locale) })}</p>}
       </Section>
 

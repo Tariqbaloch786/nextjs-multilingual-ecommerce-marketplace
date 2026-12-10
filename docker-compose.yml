@@ -1,0 +1,126 @@
+# Local / single-server stack: app (Next.js standalone) + MySQL 8, optional Redis and a demo seed.
+#
+#   docker compose up -d --build                    app + database (empty store; migrations run on start)
+#   docker compose --profile demo up -d --build     ... plus the demo data on the first start
+#   docker compose --profile redis up -d            ... plus Redis (set REDIS_URL=redis://redis:6379)
+#   docker compose run --rm seed npm run db:seed    wipe the database and insert the demo data again
+#   docker compose run --rm seed npm run db:verify  check the demo data
+#   docker compose down                             stop (data stays in the named volumes; add -v to delete it)
+#
+# Values come from the shell or from .env next to this file (see README, "Docker").
+
+name: ecommerec-website
+
+x-app-env: &app-env
+  DATABASE_URL: mysql://${MYSQL_USER:-ecommerec}:${MYSQL_PASSWORD:-ecommerec}@db:3306/${MYSQL_DATABASE:-ecommerec_website}
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ecommerec_website}
+      MYSQL_USER: ${MYSQL_USER:-ecommerec}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-ecommerec}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    ports:
+      # Bound to localhost only: reachable from this machine (Prisma Studio, a host-side seed), not the network.
+      - "127.0.0.1:${DB_PORT:-3307}:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      # Over TCP with the app's account: passes only once initialisation has finished.
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" -e 'SELECT 1' \"$$MYSQL_DATABASE\" > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["redis"]
+    restart: unless-stopped
+    # Rate-limit counters only: nothing worth persisting.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6380}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-off jobs with the full sources (demo seed, verification). Started by the "demo" profile
+  # before the app, or explicitly with `docker compose run --rm seed <command>`.
+  seed:
+    build:
+      context: .
+      target: tools
+      args:
+        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-}
+    image: ecommerec-website-tools:local
+    profiles: ["demo"]
+    init: true
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *app-env
+    volumes:
+      # The seed deletes old uploads, so it sees the app's uploads volume.
+      - uploads:/app/public/uploads
+    command: ["sh", "-c", "prisma migrate deploy && node docker/seed-if-empty.mjs"]
+
+  app:
+    build:
+      context: .
+      target: runner
+      args:
+        # Inlined into the bundles at build time: rebuild the image after changing them.
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
+        # Optional Debian mirror host for apt (e.g. cdn-aws.deb.debian.org) when deb.debian.org is slow.
+        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-}
+    image: ecommerec-website:local
+    init: true
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+        required: false
+      seed:
+        condition: service_completed_successfully
+        required: false
+    environment:
+      <<: *app-env
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+      # Empty: the entrypoint generates a secret once and keeps it in the app-data volume.
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-0}
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
+      REDIS_URL: ${REDIS_URL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-}
+      GOOGLE_TRANSLATE_API_KEY: ${GOOGLE_TRANSLATE_API_KEY:-}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - uploads:/app/public/uploads
+      - app-data:/app/data
+
+volumes:
+  db-data:
+  uploads:
+  app-data:

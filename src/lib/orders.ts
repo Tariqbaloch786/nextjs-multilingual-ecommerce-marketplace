@@ -192,7 +192,9 @@ export type PlaceOrderError =
   /** Cash on delivery only: the user already has MAX_OPEN_COD_ORDERS open (NEW) cash orders (see `maxOpenOrders`). */
   | "too_many_open_orders"
   /** Goods at list prices + delivery reach MAX_ORDER_AMOUNT in the display currency (the order columns could not hold it). */
-  | "amount_too_large";
+  | "amount_too_large"
+  /** Too many attempts by this user in a short time (src/actions/checkout.ts); see `retryAfterSec`. */
+  | "rate_limited";
 
 export interface PlaceOrderFailure {
   ok: false;
@@ -210,6 +212,8 @@ export interface PlaceOrderFailure {
   fieldErrors?: Record<string, string>;
   /** too_many_open_orders: the limit (MAX_OPEN_COD_ORDERS). */
   maxOpenOrders?: number;
+  /** rate_limited: seconds until the next attempt is accepted. */
+  retryAfterSec?: number;
 }
 
 export type PlaceOrderResult =
@@ -233,7 +237,8 @@ export function zodFieldErrors(error: z.ZodError): Record<string, string> {
 export type ApplyPromoResult =
   | { ok: true; quote: PromoQuote; totals: CheckoutTotals; currency: DisplayCurrency }
   | { ok: false; error: "promo_invalid"; promoError: PromoError; minTotal?: number; currency?: DisplayCurrency }
-  | { ok: false; error: "empty_cart" | "invalid_input" | "auth_required" };
+  | { ok: false; error: "empty_cart" | "invalid_input" | "auth_required" }
+  | { ok: false; error: "rate_limited"; retryAfterSec: number };
 
 /** Thrown inside the order transaction to roll it back with an expected failure. */
 class PlaceOrderAbort extends Error {
@@ -513,10 +518,25 @@ export async function getCheckoutSummary(userId: number, locale: LocaleCode, pro
 // Order state helpers
 // ---------------------------------------------------------------------------
 
-/** Next "YYYY-NNNNNN" from OrderSequence (atomic upsert; the row stays locked until commit). */
-async function nextOrderNumber(tx: Tx, now: Date): Promise<string> {
+/** "YYYY-NNNNNN": the UTC year of the order and its per-year sequence, zero-padded to six digits. */
+export function formatOrderNumber(year: number, sequence: number): string {
+  return `${year}-${String(sequence).padStart(6, "0")}`;
+}
+
+/** The per-year sequence of an order number of `year` ("2026-000042" → 42); 0 when it is not one. */
+export function orderNumberSequence(number: string, year: number): number {
+  const prefix = `${year}-`;
+  if (!number.startsWith(prefix)) return 0;
+  return Number.parseInt(number.slice(prefix.length), 10) || 0;
+}
+
+/**
+ * Next "YYYY-NNNNNN" from OrderSequence (atomic upsert; the row stays locked until commit).
+ * Exported for the database tests, which call it inside a transaction they roll back.
+ */
+export async function nextOrderNumber(tx: Tx, now: Date): Promise<string> {
   const year = now.getUTCFullYear();
-  const format = (value: number) => `${year}-${String(value).padStart(6, "0")}`;
+  const format = (value: number) => formatOrderNumber(year, value);
   await tx.$executeRaw`INSERT INTO OrderSequence (year, last) VALUES (${year}, 1) ON DUPLICATE KEY UPDATE last = last + 1`;
   const sequence = await tx.orderSequence.findUniqueOrThrow({ where: { year } });
   let number = format(sequence.last);
@@ -527,7 +547,7 @@ async function nextOrderNumber(tx: Tx, now: Date): Promise<string> {
       orderBy: { number: "desc" },
       select: { number: true },
     });
-    const highest = latest ? Number.parseInt(latest.number.slice(String(year).length + 1), 10) || 0 : 0;
+    const highest = latest ? orderNumberSequence(latest.number, year) : 0;
     const next = Math.max(sequence.last, highest) + 1;
     await tx.orderSequence.update({ where: { year }, data: { last: next } });
     number = format(next);

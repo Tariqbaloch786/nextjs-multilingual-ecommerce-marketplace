@@ -4,7 +4,7 @@ import { Heart, ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { UserMenu, headerActionClass as actionClass } from "@/components/auth/UserMenu";
-import { Link } from "@/i18n/navigation";
+import { IntentLink } from "@/components/layout/IntentLink";
 import { selectCartCount, useCartStore } from "@/stores/cart";
 import { selectFavoritesCount, useFavoritesStore } from "@/stores/favorites";
 import { useUiStore } from "@/stores/ui";
@@ -44,14 +44,14 @@ export function HeaderActions() {
   return (
     <nav aria-label={t("menu")} className="hidden items-center gap-1 md:flex">
       <UserMenu />
-      <Link href="/favorites" className={actionClass}>
+      <IntentLink href="/favorites" className={actionClass}>
         <ActionContent
           icon={<Heart aria-hidden="true" className="size-6" />}
           label={t("favorites")}
           badge={favoritesCount}
           srText={t("favoritesCount", { count: favoritesCount })}
         />
-      </Link>
+      </IntentLink>
       <button
         type="button"
         onClick={(event) => openMiniCart(event.currentTarget)}

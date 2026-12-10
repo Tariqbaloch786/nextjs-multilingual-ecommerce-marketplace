@@ -5,10 +5,11 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { CatalogShell } from "@/components/catalog/CatalogShell";
-import { LOCALE_CODES } from "@/config/site";
 import { routing } from "@/i18n/routing";
 import { loadCatalogParams, resolveSort, serializeCatalogParams, toProductFilters } from "@/lib/catalog-params";
 import { getBrandBySlug, getCatalogFacets, listProducts } from "@/lib/i18n-db";
+import { truncateDescription } from "@/lib/seo/metadata";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
@@ -24,14 +25,15 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   if (!hasLocale(routing.locales, locale)) return {};
   const brand = await getBrandBySlug(locale, slug);
   if (!brand) return {};
-  const t = await getTranslations({ locale });
-  const languages: Record<string, string> = Object.fromEntries(LOCALE_CODES.map((code) => [code, `/${code}/brand/${brand.slug}`]));
-  languages["x-default"] = `/en/brand/${brand.slug}`;
-  return {
-    title: t("brand.title", { brand: brand.name }),
-    description: brand.description ?? t("meta.description"),
-    alternates: { canonical: `/${locale}/brand/${brand.slug}`, languages },
-  };
+  const t = await getTranslations({ locale, namespace: "brand" });
+  // Brand pages share one slug in every locale.
+  return pageMetadata({
+    locale,
+    path: `/brand/${encodeURIComponent(brand.slug)}`,
+    title: t("title", { brand: brand.name }),
+    description: truncateDescription(brand.description),
+    robots: "index",
+  });
 }
 
 /** Brand listing: same filters, sort and grid as a category page, scoped to one brand. */

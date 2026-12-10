@@ -71,7 +71,7 @@ export function QuestionsSection({ productId, questions }: { productId: number; 
   }
 
   return (
-    <section id="questions" aria-labelledby="questions-title" className="scroll-mt-24">
+    <section id="questions" aria-labelledby="questions-title" className="scroll-mt-20 md:scroll-mt-28">
       <h2 id="questions-title" className="text-xl font-bold md:text-2xl">
         {t("title")}
       </h2>

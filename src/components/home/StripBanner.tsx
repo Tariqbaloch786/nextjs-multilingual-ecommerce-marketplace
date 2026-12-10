@@ -31,6 +31,10 @@ const CONTROL =
  * data, so there is no layout shift: slides are stacked in one grid cell. The
  * home page is ISR, so a banner whose schedule ended since the page was
  * generated is dropped after mount (and once a minute).
+ *
+ * The background images are decorative (under an 85 % brand overlay): only the current
+ * slide's image is in the page at first, each further one is added when its slide is
+ * first shown, and none is preloaded (the hero's first slide is the page's LCP image).
  */
 export function StripBanner({ banners: scheduled, dir }: Props) {
   const t = useTranslations("home.strip");
@@ -42,10 +46,17 @@ export function StripBanner({ banners: scheduled, dir }: Props) {
   // null until mounted: the first client render matches the server HTML.
   const [now, setNow] = useState<number | null>(null);
   const [focusSlide, setFocusSlide] = useState<number | null>(null);
+  /** Banner ids whose background image has been shown (and so loaded) already. */
+  const [shownImages, setShownImages] = useState<readonly number[]>([]);
   const sectionRef = useRef<HTMLElement>(null);
   const banners = now === null ? scheduled : scheduled.filter((banner) => banner.endsAt === null || Date.parse(banner.endsAt) >= now);
   const total = banners.length;
   const current = total === 0 ? 0 : Math.min(index, total - 1);
+
+  const currentId = banners[current]?.id;
+  useEffect(() => {
+    if (currentId !== undefined) setShownImages((ids) => (ids.includes(currentId) ? ids : [...ids, currentId]));
+  }, [currentId]);
 
   useEffect(() => {
     setNow(Date.now());
@@ -114,17 +125,18 @@ export function StripBanner({ banners: scheduled, dir }: Props) {
     >
       {/* Background artwork of every slide, cross-faded; decorative. */}
       <div aria-hidden="true" className="absolute inset-0 -z-10">
-        {banners.map((banner, i) => (
-          <Image
-            key={banner.id}
-            src={banner.imageUrl}
-            alt=""
-            fill
-            sizes="100vw"
-            priority={i === 0}
-            className={`object-cover transition-opacity duration-700 motion-reduce:transition-none ${i === current ? "opacity-100" : "opacity-0"}`}
-          />
-        ))}
+        {banners.map((banner, i) =>
+          i === current || shownImages.includes(banner.id) ? (
+            <Image
+              key={banner.id}
+              src={banner.imageUrl}
+              alt=""
+              fill
+              sizes="100vw"
+              className={`object-cover transition-opacity duration-700 motion-reduce:transition-none ${i === current ? "opacity-100" : "opacity-0"}`}
+            />
+          ) : null,
+        )}
         {/* Keeps white text readable on any photo (≥ 7:1 even over white). */}
         <div className="absolute inset-0 bg-brand-900/85" />
       </div>

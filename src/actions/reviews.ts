@@ -16,7 +16,7 @@ import { z } from "zod";
 import { isLocaleCode, type LocaleCode } from "@/config/site";
 import { AuthRequiredError, requireSessionUser, type SessionUser } from "@/lib/auth/session";
 import { getReviews, type ReviewList } from "@/lib/i18n-db";
-import { rateLimit } from "@/lib/rate-limit";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import {
   createUserQuestion,
   createUserReview,
@@ -34,7 +34,7 @@ const id = z.number().int().positive();
 
 type AuthRequired = { ok: false; error: "auth_required" };
 
-/** Per-user write limits (in-memory, per process — see src/lib/rate-limit.ts). */
+/** Per-user write limits (src/lib/rate-limit.ts: Redis when REDIS_URL is set, else per process). */
 const REVIEW_LIMIT = { limit: 20, windowMs: 60 * 60 * 1000 };
 const QUESTION_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 };
 
@@ -66,7 +66,7 @@ export async function submitReview(input: unknown): Promise<SubmitReviewResult> 
   const parsed = submitReviewSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid_input" };
   return withUser(async (user): Promise<SubmitReviewResult> => {
-    if (!rateLimit(`review:${user.id}`, REVIEW_LIMIT)) return { ok: false, error: "rate_limited" };
+    if (!(await consumeRateLimit(`review:${user.id}`, REVIEW_LIMIT)).allowed) return { ok: false, error: "rate_limited" };
     const result = await createUserReview(user.id, parsed.data);
     return result.ok ? { ok: true } : result;
   });
@@ -88,7 +88,7 @@ export async function submitQuestion(input: unknown): Promise<SubmitQuestionResu
   const parsed = submitQuestionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid_input" };
   return withUser(async (user): Promise<SubmitQuestionResult> => {
-    if (!rateLimit(`question:${user.id}`, QUESTION_LIMIT)) return { ok: false, error: "rate_limited" };
+    if (!(await consumeRateLimit(`question:${user.id}`, QUESTION_LIMIT)).allowed) return { ok: false, error: "rate_limited" };
     const result = await createUserQuestion(user.id, parsed.data);
     return result.ok ? { ok: true } : result;
   });

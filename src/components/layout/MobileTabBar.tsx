@@ -4,7 +4,8 @@ import { Heart, House, LayoutGrid, ShoppingCart, User } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { Link, usePathname } from "@/i18n/navigation";
+import { IntentLink } from "@/components/layout/IntentLink";
+import { usePathname } from "@/i18n/navigation";
 import { useAuthModalStore } from "@/stores/auth-modal";
 import { selectCartCount, useCartStore } from "@/stores/cart";
 import { selectFavoritesCount, useFavoritesStore } from "@/stores/favorites";
@@ -29,13 +30,13 @@ const itemClass = (active: boolean) =>
 
 function Tab({ href, active, icon, label, badge }: { href: string; active: boolean; icon: ReactNode; label: string; badge?: number }) {
   return (
-    <Link href={href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
+    <IntentLink href={href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
       <span className="relative">
         {icon}
         {badge !== undefined && <Badge count={badge} />}
       </span>
       <span className="max-w-full truncate px-1">{label}</span>
-    </Link>
+    </IntentLink>
   );
 }
 

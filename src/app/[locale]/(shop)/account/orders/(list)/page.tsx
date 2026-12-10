@@ -8,6 +8,7 @@ import { OrderCard } from "@/components/orders/OrderCard";
 import { routing } from "@/i18n/routing";
 import { requirePageUser } from "@/lib/auth/session";
 import { getUserOrders } from "@/lib/orders";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: "orders" });
-  return { title: t("title"), robots: { index: false, follow: false } };
+  return pageMetadata({ locale, path: "/account/orders", title: t("title"), robots: "private" });
 }
 
 /** /account/orders: the user's orders, newest first. */

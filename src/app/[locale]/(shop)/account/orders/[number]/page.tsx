@@ -15,10 +15,10 @@ import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { OrderTotals } from "@/components/orders/OrderTotals";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { requirePageUser } from "@/lib/auth/session";
 import { orderPaymentActions } from "@/lib/order-types";
-import { getUserOrder } from "@/lib/orders";
 import { getClientPaymentConfig, stripeMinorUnits } from "@/lib/payments";
+import { pageMetadata } from "@/lib/seo/page-metadata";
+import { ORDER_NUMBER, orderForRoute } from "./order-route";
 
 type Props = {
   params: Promise<{ locale: string; number: string }>;
@@ -27,14 +27,11 @@ type Props = {
 
 export const dynamic = "force-dynamic";
 
-/** Order numbers look like "2026-000001" (src/lib/orders.ts). */
-const ORDER_NUMBER = /^\d{4}-\d{6,}$/;
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, number } = await params;
   if (!hasLocale(routing.locales, locale) || !ORDER_NUMBER.test(number)) return {};
   const t = await getTranslations({ locale, namespace: "orders" });
-  return { title: t("number", { number }), robots: { index: false, follow: false } };
+  return pageMetadata({ locale, path: `/account/orders/${number}`, title: t("number", { number }), robots: "private" });
 }
 
 function Card({
@@ -77,10 +74,8 @@ export default async function AccountOrderPage({ params, searchParams }: Props) 
   const { locale, number } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  if (!ORDER_NUMBER.test(number)) notFound();
-  const user = await requirePageUser(locale, `/account/orders/${number}`);
-  const order = await getUserOrder(user.id, number, locale);
-  if (!order) notFound();
+  // Resolved by the segment layout first (login redirect / 404 before the loading boundary).
+  const { order } = await orderForRoute(locale, number);
 
   const [t, tMethod, format, query] = await Promise.all([
     getTranslations("orders"),

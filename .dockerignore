@@ -1,0 +1,42 @@
+# Build context for the Dockerfile: sources only. Dependencies are installed and
+# the app is built inside the image.
+
+# Dependencies and build output
+node_modules
+.next
+.next-*
+out
+build
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets and local configuration (runtime settings come from the environment)
+.env
+.env.*
+!.env.example
+
+# Runtime admin uploads live in a volume, never in the image
+public/uploads
+
+# Tests, reports and tooling that the image does not need
+e2e
+tests
+playwright.config.ts
+vitest.config.mts
+test-results
+playwright-report
+blob-report
+coverage
+
+# Repository and editor files
+.git
+.github
+.gitignore
+.vscode
+.idea
+*.md
+Dockerfile
+.dockerignore
+docker-compose*.yml
+npm-debug.log*
+.DS_Store

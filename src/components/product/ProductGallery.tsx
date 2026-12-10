@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
@@ -8,9 +9,21 @@ import { useProductSelection } from "@/components/product/product-context";
 
 const SWIPE_THRESHOLD = 40;
 
+const loadLightbox = () => import("@/components/product/ProductLightbox").then((module) => module.ProductLightbox);
+/** The full-screen viewer is fetched on first use (its chunk is prefetched when the pointer reaches the button). */
+const ProductLightbox = dynamic(loadLightbox, { ssr: false });
+
+/**
+ * Rendered width of the main image: the 3fr gallery column (lg+, max-w-7xl) minus the
+ * thumbnail strip (64px + gap), the full width minus the strip from md, the full width below.
+ */
+const MAIN_IMAGE_SIZES = "(min-width: 1280px) 654px, (min-width: 1024px) calc(60vw - 114px), (min-width: 768px) calc(100vw - 108px), calc(100vw - 32px)";
+
 /**
  * Gallery: vertical thumbnail strip (desktop), large image with hover zoom,
- * arrows, swipe on touch, and a full-screen lightbox with keyboard navigation.
+ * arrows, swipe on touch, and a full-screen lightbox with keyboard navigation
+ * (ProductLightbox, loaded on demand). The main image is the page's LCP image
+ * (`priority`); thumbnails load lazily (hidden on phones, so not fetched there).
  * Images follow the selected color variant when it has its own images.
  *
  * Alt text: the image's own alt text in the current locale (`alts`, keyed by image URL,
@@ -32,24 +45,6 @@ export function ProductGallery({ title, alts = {} }: { title: string; alts?: Rea
   useEffect(() => {
     setIndex(0);
   }, [images]);
-
-  useEffect(() => {
-    if (!lightbox) return;
-    const opener = openerRef.current;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    function handleKeyDown(event: globalThis.KeyboardEvent) {
-      if (event.key === "Escape") setLightbox(false);
-      if (event.key === "ArrowRight") setIndex((i) => (i + 1) % total);
-      if (event.key === "ArrowLeft") setIndex((i) => (i - 1 + total) % total);
-    }
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previous;
-      document.removeEventListener("keydown", handleKeyDown);
-      opener?.focus();
-    };
-  }, [lightbox, total]);
 
   if (total === 0) {
     return <div className="aspect-[3/4] rounded-md bg-surface-muted" aria-hidden="true" />;
@@ -131,7 +126,8 @@ export function ProductGallery({ title, alts = {} }: { title: string; alts?: Rea
             alt=""
             fill
             priority
-            sizes="(min-width: 1024px) 50vw, 100vw"
+            fetchPriority="high"
+            sizes={MAIN_IMAGE_SIZES}
             className="object-cover transition-transform duration-150 motion-safe-transition"
             style={
               zoom
@@ -144,6 +140,8 @@ export function ProductGallery({ title, alts = {} }: { title: string; alts?: Rea
             ref={openerRef}
             type="button"
             onClick={() => setLightbox(true)}
+            onPointerEnter={() => void loadLightbox()}
+            onFocus={() => void loadLightbox()}
             aria-label={t("openFullscreen")}
             className="absolute top-2 end-2 flex size-9 items-center justify-center rounded-full bg-white/85 text-foreground shadow hover:bg-white focus-visible:outline-2 focus-visible:outline-brand-700"
           >
@@ -178,66 +176,14 @@ export function ProductGallery({ title, alts = {} }: { title: string; alts?: Rea
       </div>
 
       {lightbox && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("gallery")}
-          className="fixed inset-0 z-[70] flex flex-col bg-black/95 text-white"
-          onClick={(event) => event.target === event.currentTarget && setLightbox(false)}
-        >
-          <div className="flex items-center justify-between p-3">
-            <span className="text-sm">{tCard("imageOf", { index: index + 1, total })}</span>
-            <button
-              type="button"
-              onClick={() => setLightbox(false)}
-              aria-label={t("closeFullscreen")}
-              autoFocus
-              className="rounded-full p-2 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
-            >
-              <X aria-hidden="true" className="size-6" />
-            </button>
-          </div>
-          <div className="relative min-h-0 flex-1" onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>
-            <Image src={images[index]} alt={imageLabel(index)} fill sizes="100vw" className="object-contain" draggable={false} />
-            {total > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => go(index - 1)}
-                  aria-label={t("prevImage")}
-                  className="absolute start-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 hover:bg-white/30 focus-visible:outline-2 focus-visible:outline-white"
-                >
-                  <ChevronLeft aria-hidden="true" className="size-6 rtl:rotate-180" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => go(index + 1)}
-                  aria-label={t("nextImage")}
-                  className="absolute end-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 hover:bg-white/30 focus-visible:outline-2 focus-visible:outline-white"
-                >
-                  <ChevronRight aria-hidden="true" className="size-6 rtl:rotate-180" />
-                </button>
-              </>
-            )}
-          </div>
-          {total > 1 && (
-            <ul className="scrollbar-hide flex justify-center gap-2 overflow-x-auto p-3">
-              {images.map((src, i) => (
-                <li key={src} className="shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setIndex(i)}
-                    aria-label={imageLabel(i)}
-                    aria-current={i === index ? "true" : undefined}
-                    className={`relative block aspect-[3/4] w-12 overflow-hidden rounded-sm border-2 ${i === index ? "border-white" : "border-transparent"}`}
-                  >
-                    <Image src={src} alt="" fill sizes="48px" className="object-cover" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <ProductLightbox
+          images={images}
+          index={Math.min(index, total - 1)}
+          onIndexChange={setIndex}
+          onClose={() => setLightbox(false)}
+          imageLabel={imageLabel}
+          returnFocus={openerRef}
+        />
       )}
     </div>
   );

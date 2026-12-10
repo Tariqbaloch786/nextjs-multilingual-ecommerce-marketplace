@@ -32,10 +32,10 @@
  *    wrong codes per OTP_IP_FAILED_WINDOW_SEC across all identifiers; after
  *    that every check answers too_many_attempts without touching any code,
  *    and issueOtp answers rate_limited for that IP until the window resets.
- *    This counter is in memory (src/lib/rate-limit.ts, per process): the
- *    schema has no place for failed checks without a code row, and a lost
- *    counter on restart only means a fresh 15-minute window. Move it to
- *    Redis with the other limiters when running several instances.
+ *    This counter lives in the rate limiter (src/lib/rate-limit.ts: Redis
+ *    when REDIS_URL is set, else process memory): the schema has no place
+ *    for failed checks without a code row, and a lost counter (restart,
+ *    Redis outage) only means a fresh 15-minute window.
  *  - IPs come from src/lib/request-ip.ts and are null unless
  *    TRUSTED_PROXY_COUNT is configured; with a null IP only the
  *    per-identifier limits apply (no shared bucket that one client could
@@ -64,7 +64,7 @@ import { isDevelopment } from "@/lib/env";
 import { toDbLocale } from "@/lib/i18n-db";
 import { isNormalizedIdentifier, type Identifier } from "@/lib/identifier";
 import { prisma } from "@/lib/prisma";
-import { hitRateLimit, peekRateLimit, type RateLimitOptions } from "@/lib/rate-limit";
+import { consumeRateLimit, peekRateLimit, retryAfterSeconds, type RateLimitOptions } from "@/lib/rate-limit";
 import { getRequestIp, ipRateLimitKey } from "@/lib/request-ip";
 
 export const OTP_CODE_LENGTH = 6;
@@ -138,6 +138,9 @@ function digestsEqual(a: string, b: string): boolean {
 function generateCode(): string {
   return String(randomInt(0, 10 ** OTP_CODE_LENGTH)).padStart(OTP_CODE_LENGTH, "0");
 }
+
+/** The pure parts of the scheme, for the unit tests. */
+export { digestsEqual as otpDigestsEqual, generateCode as generateOtpCode, hashCode as hashOtpCode };
 
 const toChannel = (identifier: Identifier): OtpChannel => (identifier.kind === "email" ? "EMAIL" : "PHONE");
 
@@ -216,8 +219,8 @@ async function rateLimitDelay(identifier: string, ipKey: string | null, now: Dat
   if (failedDelay !== null) delays.push(failedDelay);
   if (beforeId === undefined && ipKey) {
     // An IP that keeps entering wrong codes gets no new ones until its window resets.
-    const ipFailures = peekRateLimit(ipFailureKey(ipKey), IP_FAILURE_LIMIT);
-    if (!ipFailures.allowed) delays.push(Math.max(1, Math.ceil(ipFailures.retryAfterMs / 1000)));
+    const ipFailures = await peekRateLimit(ipFailureKey(ipKey), IP_FAILURE_LIMIT);
+    if (!ipFailures.allowed) delays.push(retryAfterSeconds(ipFailures, now.getTime()));
   }
   return delays.length > 0 ? Math.max(...delays) : null;
 }
@@ -324,13 +327,13 @@ export async function verifyOtp(input: { identifier: string; code: string; now?:
   if (!CODE_RE.test(code)) return { ok: false, error: "invalid_code" };
 
   const ipKey = ipRateLimitKey(input.ip === undefined ? await currentRequestIp() : input.ip);
-  if (ipKey && !peekRateLimit(ipFailureKey(ipKey), IP_FAILURE_LIMIT).allowed) {
+  if (ipKey && !(await peekRateLimit(ipFailureKey(ipKey), IP_FAILURE_LIMIT)).allowed) {
     // Same answer for every identifier; no code row is read or spent.
     return { ok: false, error: "too_many_attempts" };
   }
   /** A wrong code: counts against the client IP. */
-  const wrong = (error: OtpVerifyError): VerifyOtpResult => {
-    if (ipKey) hitRateLimit(ipFailureKey(ipKey), IP_FAILURE_LIMIT);
+  const wrong = async (error: OtpVerifyError): Promise<VerifyOtpResult> => {
+    if (ipKey) await consumeRateLimit(ipFailureKey(ipKey), IP_FAILURE_LIMIT);
     return { ok: false, error };
   };
 

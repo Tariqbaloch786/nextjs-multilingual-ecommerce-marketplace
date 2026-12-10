@@ -1,25 +1,35 @@
+import { SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ErrorState, errorSecondaryButtonClass } from "@/components/errors/ErrorState";
+import { NotFoundSearch } from "@/components/errors/NotFoundSearch";
+import { notFoundMetadata, type NotFoundMetadataProps } from "@/components/errors/not-found-metadata";
 import { Link } from "@/i18n/navigation";
 
+export function generateMetadata(props: NotFoundMetadataProps) {
+  return notFoundMetadata(props);
+}
+
+/**
+ * 404 outside any chrome: notFound() from the root or shop layout itself
+ * (e.g. an unsupported locale on a request that skipped the middleware).
+ * Pages inside the storefront use (shop)/not-found.tsx, the admin admin/not-found.tsx.
+ */
 export default function NotFound() {
   const t = useTranslations();
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col items-center justify-center px-4 py-16 text-center">
-      <div className="w-full max-w-md rounded-md border border-border bg-surface p-8 shadow-sm">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {t("errors.notFound")}
-        </h1>
-        <p className="mt-2 text-muted-foreground">
-          {t("errors.notFoundDescription")}
-        </p>
-        <Link
-          href="/"
-          className="mt-6 inline-flex items-center justify-center rounded-sm bg-brand-700 px-4 py-2 text-sm font-medium text-brand-foreground hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-        >
-          {t("nav.home")}
+    <main>
+      <ErrorState
+        variant="page"
+        icon={<SearchX aria-hidden="true" className="size-10" />}
+        title={t("errors.notFound")}
+        description={t("errors.notFoundDescription")}
+      >
+        <NotFoundSearch />
+        <Link href="/" className={errorSecondaryButtonClass}>
+          {t("errors.goHome")}
         </Link>
-      </div>
+      </ErrorState>
     </main>
   );
 }

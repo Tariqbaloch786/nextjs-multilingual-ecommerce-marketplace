@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { AdminAccessError, requireStaffAction, type StaffUser } from "@/lib/admin/access";
 import { exportProductsCsv, parseExportParams } from "@/lib/admin/product-csv";
-import { rateLimit } from "@/lib/rate-limit";
+import { consumeRateLimit, retryAfterSeconds } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -36,8 +36,9 @@ export async function GET(request: Request): Promise<Response> {
     throw error;
   }
 
-  if (!rateLimit(`admin-product-export:${user.id}`, RATE_LIMIT)) {
-    return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: { ...NO_STORE, "Retry-After": "60" } });
+  const limited = await consumeRateLimit(`admin-product-export:${user.id}`, RATE_LIMIT);
+  if (!limited.allowed) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: { ...NO_STORE, "Retry-After": String(retryAfterSeconds(limited)) } });
   }
 
   const url = new URL(request.url);

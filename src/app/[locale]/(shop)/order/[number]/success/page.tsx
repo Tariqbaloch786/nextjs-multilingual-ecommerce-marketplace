@@ -16,6 +16,7 @@ import { getProfile } from "@/lib/account";
 import { requirePageUser } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/money";
 import { getUserOrder } from "@/lib/orders";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 
 type Props = {
   params: Promise<{ locale: string; number: string }>;
@@ -28,10 +29,10 @@ export const dynamic = "force-dynamic";
 const ORDER_NUMBER = /^\d{4}-\d{6,}$/;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params;
+  const { locale, number } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: "orderSuccess" });
-  return { title: t("title"), robots: { index: false, follow: false } };
+  return pageMetadata({ locale, path: `/order/${encodeURIComponent(number)}/success`, title: t("title"), robots: "private" });
 }
 
 function Card({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {

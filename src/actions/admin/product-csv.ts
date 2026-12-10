@@ -24,7 +24,7 @@ import { LOCALE_CODES } from "@/config/site";
 import { requireStaffAction, runAdminAction, type AdminActionFailure, type StaffUser } from "@/lib/admin/access";
 import { ProductImportConflictError, checkProductImport, commitProductImport, type CsvUpload, type ProductImportUploads } from "@/lib/admin/product-csv";
 import { revalidateStorefront } from "@/lib/admin/revalidate";
-import { hitRateLimit } from "@/lib/rate-limit";
+import { consumeRateLimit } from "@/lib/rate-limit";
 
 /** Dry runs per staff account (each one parses up to 2 × 5,000 rows). */
 const CHECK_LIMIT = { limit: 30, windowMs: 60_000 };
@@ -107,7 +107,7 @@ function logImport(user: StaffUser, step: "check" | "commit", report: ProductImp
 export async function checkProductCsvImport(formData: FormData): Promise<ProductCsvCheckResult> {
   return runAdminAction(async (): Promise<ProductCsvCheckResult> => {
     const user = await requireStaffAction();
-    if (!hitRateLimit(`admin-product-csv-check:${user.id}`, CHECK_LIMIT).allowed) return rateLimited;
+    if (!(await consumeRateLimit(`admin-product-csv-check:${user.id}`, CHECK_LIMIT)).allowed) return rateLimited;
     const request = await parseRequest(formData);
     if (!request.ok) return invalid;
     const report = await checkProductImport(user, request.uploads, { locale: request.locale });
@@ -124,7 +124,7 @@ export async function checkProductCsvImport(formData: FormData): Promise<Product
 export async function commitProductCsvImport(formData: FormData): Promise<ProductCsvCommitResult> {
   return runAdminAction(async (): Promise<ProductCsvCommitResult> => {
     const user = await requireStaffAction();
-    if (!hitRateLimit(`admin-product-csv-commit:${user.id}`, COMMIT_LIMIT).allowed) return rateLimited;
+    if (!(await consumeRateLimit(`admin-product-csv-commit:${user.id}`, COMMIT_LIMIT)).allowed) return rateLimited;
     const request = await parseRequest(formData);
     if (!request.ok) return invalid;
     let outcome: Awaited<ReturnType<typeof commitProductImport>>;

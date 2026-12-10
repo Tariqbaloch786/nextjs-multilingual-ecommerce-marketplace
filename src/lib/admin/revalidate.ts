@@ -25,11 +25,20 @@
  * search-suggestion memo cache is cleared for catalog changes. Errors are
  * logged and swallowed: a failed revalidation must never fail a saved change.
  * Outside the Next.js runtime (tsx tests) it is a no-op apart from the DB reads.
+ *
+ * Catalog data cache: the listing pages (category, brand, seller, search) are dynamic, but
+ * their reads (lookup indexes, listings, facets, search hits, category / brand / seller
+ * lookups) sit in the data cache under CATALOG_CACHE_TAG (src/lib/i18n-db.ts, 5-minute
+ * backstop). Every product, category, brand, seller and attribute change — including
+ * moderation (ratings) and translations of those — revalidates that tag, so listings are
+ * fresh even where the paths above miss a page (a moved category's old parent, a
+ * product's previous category or brand). Product pages are ISR: the page under a
+ * product's previous slug is not revalidated and lives until its 5-minute expiry.
  */
 import { revalidatePath, revalidateTag } from "next/cache";
 import { LOCALE_CODES, type LocaleCode } from "@/config/site";
 import { CURRENCY_CACHE_TAG } from "@/lib/currency";
-import { fromDbLocale } from "@/lib/i18n-db";
+import { CATALOG_CACHE_TAG, fromDbLocale } from "@/lib/i18n-db";
 import { clearMemoCache } from "@/lib/memo-cache";
 import { prisma } from "@/lib/prisma";
 import { SETTINGS_CACHE_TAG } from "@/lib/validation/settings";
@@ -210,19 +219,25 @@ export async function planStorefrontRevalidation(change: StorefrontChange): Prom
       }
     }
     for (const id of new Set(sellerIds)) for (const locale of LOCALE_CODES) paths.add(`/${locale}/seller/${id}`);
+    // A seller's own texts (name, about) are part of the cached seller lookup.
+    if (change.sellers && change.sellers.length > 0) catalog = true;
 
     if (change.banners) {
       home = true;
       routes.add("/[locale]/(shop)/c/[slug]");
     }
     if (change.checkout) routes.add("/[locale]/(shop)/checkout");
-    if (change.attributes) for (const route of LISTING_ROUTES) routes.add(route);
+    if (change.attributes) {
+      for (const route of LISTING_ROUTES) routes.add(route);
+      catalog = true;
+    }
     if (change.settings || change.currency) layout = true;
 
     return () => {
       safely(() => {
         if (change.settings) revalidateTag(SETTINGS_CACHE_TAG);
         if (change.currency) revalidateTag(CURRENCY_CACHE_TAG);
+        if (catalog) revalidateTag(CATALOG_CACHE_TAG);
         if (layout) revalidatePath("/[locale]", "layout");
         if (home) for (const locale of LOCALE_CODES as readonly LocaleCode[]) revalidatePath(`/${locale}`);
         for (const route of routes) revalidatePath(route, "page");
@@ -233,6 +248,10 @@ export async function planStorefrontRevalidation(change: StorefrontChange): Prom
   } catch (error) {
     console.warn("[revalidate] could not resolve the affected pages:", error);
     // Fall back to the whole storefront rather than leaving stale pages behind.
-    return () => safely(() => revalidatePath("/[locale]", "layout"));
+    return () =>
+      safely(() => {
+        revalidateTag(CATALOG_CACHE_TAG);
+        revalidatePath("/[locale]", "layout");
+      });
   }
 }

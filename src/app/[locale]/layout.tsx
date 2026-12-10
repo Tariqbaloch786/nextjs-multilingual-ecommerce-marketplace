@@ -6,12 +6,15 @@ import { getMessages, getTranslations, setRequestLocale } from "next-intl/server
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { AuthSync } from "@/components/auth/AuthSync";
-import { LoginModal } from "@/components/auth/LoginModal";
+import { LazyLoginModal } from "@/components/auth/LazyLoginModal";
 import { Toaster } from "@/components/layout/Toaster";
 import { getLocaleConfig } from "@/config/site";
 import { clientMessages } from "@/i18n/client-messages";
 import { routing } from "@/i18n/routing";
+import { staticParams } from "@/lib/build-phase";
 import { fontClassFor, fontVariables } from "@/lib/fonts";
+import { defaultOgImage } from "@/lib/seo/metadata";
+import { OG_LOCALES, siteUrl } from "@/lib/seo/urls";
 import { getStoreName } from "@/lib/store-name";
 import { StoreHydrator } from "@/stores/StoreHydrator";
 import "../globals.css";
@@ -24,8 +27,9 @@ type Props = {
 /** Storefront pages under (shop) are ISR; refresh every 5 minutes. */
 export const revalidate = 300;
 
+// Docker image builds defer these prerenders to the first request (src/lib/build-phase.ts).
 export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }));
+  return staticParams(() => routing.locales.map((locale) => ({ locale })));
 }
 
 export async function generateMetadata({
@@ -37,14 +41,21 @@ export async function generateMetadata({
     : routing.defaultLocale;
   // Store name of the locale (admin Settings; cached under the "settings" tag, so a save refreshes it).
   const [t, storeName] = await Promise.all([getTranslations({ locale, namespace: "meta" }), getStoreName(locale)]);
+  const description = t("description");
+  // Defaults for pages without their own Open Graph / Twitter data (admin, errors). Storefront
+  // pages replace them through src/lib/seo/page-metadata.ts (canonical, hreflang, robots too).
+  const image = defaultOgImage(locale, t("ogImageAlt", { storeName, tagline: t("tagline") }));
 
   return {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+    metadataBase: new URL(siteUrl()),
     title: {
       default: storeName,
       template: `%s | ${storeName}`,
     },
-    description: t("description"),
+    description,
+    applicationName: storeName,
+    openGraph: { type: "website", siteName: storeName, locale: OG_LOCALES[locale], title: storeName, description, images: [image] },
+    twitter: { card: "summary_large_image", title: storeName, description, images: [{ url: image.url, alt: image.alt }] },
   };
 }
 
@@ -82,7 +93,7 @@ export default async function LocaleLayout({ children, params }: Props) {
               <StoreHydrator />
               <AuthSync />
               {children}
-              <LoginModal />
+              <LazyLoginModal />
               <Toaster />
             </NuqsAdapter>
           </AuthProvider>

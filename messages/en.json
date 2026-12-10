@@ -1,6 +1,9 @@
 {
   "meta": {
-    "description": "Shop millions of products from thousands of sellers with fast delivery and easy returns."
+    "description": "Shop millions of products from thousands of sellers with fast delivery and easy returns.",
+    "tagline": "Millions of products, fast delivery and easy returns",
+    "homeTitle": "{storeName}: online marketplace with fast delivery",
+    "ogImageAlt": "{storeName}: {tagline}"
   },
   "nav": {
     "home": "Home",
@@ -364,6 +367,14 @@
       "maxLength": "Must be at most {max} characters",
       "passwordMismatch": "Passwords do not match",
       "phone": "Enter a valid phone number"
+    },
+    "rateLimited": "Too many attempts in a short time. Wait a few minutes and try again.",
+    "goHome": "Go to the home page",
+    "notFoundSearch": "Search the store",
+    "page": {
+      "title": "Something went wrong",
+      "description": "This page couldn't be loaded. Try again, or go to the home page.",
+      "reference": "Error code: {digest}"
     }
   },
   "empty": {
@@ -986,7 +997,8 @@
         "usage_limit": "This promo code has already been used up.",
         "min_total": "This code works for orders from {amount}.",
         "not_applicable": "This code doesn't apply to the items in your order.",
-        "generic": "Couldn't check the code. Please try again."
+        "generic": "Couldn't check the code. Please try again.",
+        "rate_limited": "Too many promo code checks. Wait a few minutes and try again."
       }
     },
     "summary": {
@@ -1025,7 +1037,8 @@
       "checkRecipient": "Check the recipient details.",
       "tooManyOpenOrders": "You already have {max} unpaid cash-on-delivery orders. Receive or cancel one of them, or pay by card.",
       "uncertain": "We couldn't confirm whether your order was placed. Check your orders before you try again.",
-      "amountTooLarge": "This order is too large to place at once. Remove some items or lower the quantities, then try again."
+      "amountTooLarge": "This order is too large to place at once. Remove some items or lower the quantities, then try again.",
+      "rateLimited": "Too many attempts to place an order. Wait a few minutes and try again."
     },
     "empty": {
       "title": "There's nothing to check out yet",
@@ -1163,6 +1176,14 @@
         "title": "Page not found",
         "description": "This admin page doesn't exist, or your role can't open it.",
         "backToDashboard": "Back to dashboard"
+      },
+      "error": {
+        "description": "This admin page couldn't be loaded. Try again, or go back to the dashboard."
+      },
+      "forbidden": {
+        "title": "Access denied",
+        "description": "This product belongs to another seller, so your account can't open it.",
+        "backToProducts": "Back to products"
       }
     },
     "search": {
@@ -3006,7 +3027,7 @@
     },
     "banners": {
       "title": "Banners",
-      "description": "Promotional banners on the home page: position, order, schedule, link, and artwork and texts for every language.",
+      "description": "Promotional banners on the home page and category pages: position, order, schedule, link, and artwork and texts for every language.",
       "intro": "Drag the handle or use the arrow keys on it to change the order. The first banner of a position is shown first.",
       "add": "New banner",
       "addTo": "Add to {position}",
@@ -3036,8 +3057,8 @@
       },
       "positionHints": {
         "hero": "The large carousel at the top of the home page.",
-        "strip": "Saved for an upcoming layout. The storefront does not show strip banners yet.",
-        "sidebar": "Saved for an upcoming layout. The storefront does not show sidebar banners yet."
+        "strip": "A slim promo strip under the header of the home page. Several strip banners take turns.",
+        "sidebar": "Promo cards below the filters of category pages, on screens from 1024 px wide."
       },
       "status": {
         "live": "Live",
@@ -3122,7 +3143,9 @@
         "imageAfterSave": "Images can be uploaded after the banner is saved.",
         "imageLabel": "Banner image for {language}",
         "useEnglishImage": "Use the English image",
-        "preview": "Preview"
+        "preview": "Preview",
+        "imageHintStrip": "Background behind the text, under a dark overlay in the brand colour, cropped to the strip's height across the full screen width: any wide image without important details works. JPEG, PNG, WebP or AVIF, up to 10 MB.",
+        "imageHintSidebar": "Shown at 4:3 on a card about 280 px wide, ideally 1200 × 900 px. JPEG, PNG, WebP or AVIF, up to 10 MB."
       },
       "preview": {
         "deviceLabel": "Preview size",
@@ -3134,8 +3157,9 @@
         "untitled": "untitled",
         "noImage": "No image yet",
         "description": "How the selected language looks in the home page carousel, at the real slide size.",
-        "notShown": "The storefront does not show this position yet. The preview shows how the banner would look in the home page carousel.",
-        "fallback": "{language} has no complete version yet, so shoppers in this language see the English banner shown here."
+        "fallback": "{language} has no complete version yet, so shoppers in this language see the English banner shown here.",
+        "descriptionStrip": "How the selected language looks in the promo strip under the header of the home page, at the real screen width.",
+        "descriptionSidebar": "How the selected language looks as a promo card below the filters of category pages. Shown on screens from 1024 px wide only."
       },
       "link": {
         "label": "Opens",

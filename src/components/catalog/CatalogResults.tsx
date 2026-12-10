@@ -6,11 +6,15 @@ import { parseAsInteger, useQueryState } from "nuqs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadProductsPage } from "@/actions/catalog";
 import { useCatalog, useCatalogParams } from "@/components/catalog/catalog-context";
+import { CATALOG_CARD_SIZES } from "@/components/product/card-sizes";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ProductCardSkeleton } from "@/components/product/ProductCardSkeleton";
 import { Link } from "@/i18n/navigation";
 import { resolveSort, toProductFilters } from "@/lib/catalog-params";
 import type { CatalogScope, CategoryNode, ProductCard as ProductCardDto, ProductList } from "@/lib/i18n-db";
+
+/** Cards whose image is not lazy-loaded: the first row at phone width, where it is the page's LCP image. */
+const EAGER_CARDS = 2;
 
 type Props = {
   scope: Pick<CatalogScope, "categoryId" | "brandId" | "sellerId"> & { query?: string };
@@ -118,7 +122,8 @@ export function CatalogResults({ scope, initial, popularCategories = [] }: Props
       <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {items.map((product, index) => (
           <li key={product.id}>
-            <ProductCard product={product} priority={index < 6} />
+            {/* The first row on phones loads eagerly (React preloads non-lazy images in the HTML head). */}
+            <ProductCard product={product} eager={index < EAGER_CARDS} highPriority={index === 0} sizes={CATALOG_CARD_SIZES} />
           </li>
         ))}
         {loading &&

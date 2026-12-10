@@ -6,6 +6,7 @@ import { AddressBook } from "@/components/account/AddressBook";
 import { routing } from "@/i18n/routing";
 import { listUserAddresses, MAX_ADDRESSES_PER_USER } from "@/lib/addresses";
 import { requirePageUser } from "@/lib/auth/session";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: "account.addresses" });
-  return { title: t("title"), robots: { index: false, follow: false } };
+  return pageMetadata({ locale, path: "/account/addresses", title: t("title"), robots: "private" });
 }
 
 /** /account/addresses: the address book offered at checkout for courier delivery. */

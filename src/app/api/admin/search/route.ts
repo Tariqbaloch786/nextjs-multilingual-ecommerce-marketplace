@@ -4,7 +4,7 @@ import { ADMIN_SEARCH_MAX_LENGTH } from "@/components/admin/shell/search-shared"
 import { isLocaleCode, type LocaleCode } from "@/config/site";
 import { AdminAccessError, requireStaffAction, type StaffUser } from "@/lib/admin/access";
 import { adminSearch } from "@/lib/admin/search";
-import { rateLimit } from "@/lib/rate-limit";
+import { consumeRateLimit, retryAfterSeconds } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -36,8 +36,9 @@ export async function GET(request: Request): Promise<Response> {
     throw error;
   }
 
-  if (!rateLimit(`admin-search:${user.id}`, RATE_LIMIT)) {
-    return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: { ...NO_STORE, "Retry-After": "10" } });
+  const limited = await consumeRateLimit(`admin-search:${user.id}`, RATE_LIMIT);
+  if (!limited.allowed) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: { ...NO_STORE, "Retry-After": String(retryAfterSeconds(limited)) } });
   }
 
   const url = new URL(request.url);

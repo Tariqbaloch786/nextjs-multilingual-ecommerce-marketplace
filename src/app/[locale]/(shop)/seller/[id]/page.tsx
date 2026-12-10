@@ -10,6 +10,8 @@ import { Stars } from "@/components/product/Stars";
 import { routing } from "@/i18n/routing";
 import { loadCatalogParams, resolveSort, serializeCatalogParams, toProductFilters } from "@/lib/catalog-params";
 import { getCatalogFacets, getSellerById, listProducts } from "@/lib/i18n-db";
+import { truncateDescription } from "@/lib/seo/metadata";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 
 type Props = {
   params: Promise<{ locale: string; id: string }>;
@@ -26,7 +28,14 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   const seller = await getSellerById(locale, Number(id));
   if (!seller) return {};
   const t = await getTranslations({ locale, namespace: "seller" });
-  return { title: t("pageTitle", { seller: seller.name }), description: seller.about ?? undefined, robots: { index: false, follow: true } };
+  // Seller storefronts are indexable (listed in the sitemaps) under the same path in every locale.
+  return pageMetadata({
+    locale,
+    path: `/seller/${seller.id}`,
+    title: t("pageTitle", { seller: seller.name }),
+    description: truncateDescription(seller.about),
+    robots: "index",
+  });
 }
 
 /** Seller storefront: seller card plus the Phase 3 listing shell scoped to the seller. */

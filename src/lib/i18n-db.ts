@@ -5,8 +5,26 @@
  * The helpers here fetch the requested locale plus the English fallback and
  * return plain DTOs (numbers instead of Prisma.Decimal) that are safe to pass
  * to client components.
+ *
+ * Query budget:
+ * - List queries `select` only the columns a DTO needs (never a product's
+ *   description in a card, never a whole related model).
+ * - Categories, attributes / values and brand names come from per-locale lookup
+ *   indexes (`getCategoryIndex`, `getAttributeIndex`, `getBrandIndex`: one load per
+ *   locale, then every breadcrumb, subtree, sibling list, facet label, variant label
+ *   and card brand is resolved in memory), so no query runs per row or per level.
+ * - Catalog data cache (tag "catalog", 5 minutes, see CATALOG_CACHE_TAG): the
+ *   indexes, listings, facets, search hits and the category / brand / seller
+ *   lookups of the dynamic listing pages. Admin writes invalidate it through
+ *   revalidateStorefront (src/lib/admin/revalidate.ts). Product pages are ISR, so
+ *   their own reads are not data-cached; cart lines are always read live.
+ *   Outside the Next.js runtime (tsx scripts, tests) every read goes to the database.
+ * - Within one request React `cache()` deduplicates the lookups that layout,
+ *   generateMetadata and page share.
  */
 import { Prisma, type Locale } from "@prisma/client";
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
 import { z } from "zod";
 import { DEFAULT_LOCALE, isLocaleCode, LOCALE_CODES, type LocaleCode } from "@/config/site";
 import { PRODUCT_SORTS, type ProductSort } from "@/lib/catalog-sort";
@@ -48,6 +66,39 @@ export function translationFilter(locale: LocaleCode, fallback: LocaleCode = DEF
 
 const num = (value: Prisma.Decimal | number): number =>
   typeof value === "number" ? value : value.toNumber();
+
+// ---------------------------------------------------------------------------
+// Catalog data cache
+// ---------------------------------------------------------------------------
+
+/** Data-cache tag of every cached catalog read; `revalidateTag(CATALOG_CACHE_TAG)` drops them all. */
+export const CATALOG_CACHE_TAG = "catalog";
+/** Backstop: cached catalog reads expire after 5 minutes even without a tag revalidation. */
+const CATALOG_CACHE_SECONDS = 300;
+
+/** Errors Next throws when unstable_cache runs outside a Next.js server (tsx scripts). */
+function isOutsideNextRuntime(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.message.startsWith("Invariant: incrementalCache missing") || error.message.startsWith("Invariant: static generation store missing"))
+  );
+}
+
+/**
+ * `load` behind the cross-request data cache (tag "catalog"). Arguments are part of
+ * the cache key, results must be JSON-serialisable (plain DTOs, no Map / Date / Decimal).
+ */
+function catalogCached<Args extends unknown[], Result>(name: string, load: (...args: Args) => Promise<Result>): (...args: Args) => Promise<Result> {
+  const cached = unstable_cache(load, ["catalog", name, "v1"], { revalidate: CATALOG_CACHE_SECONDS, tags: [CATALOG_CACHE_TAG] });
+  return async (...args: Args) => {
+    try {
+      return await cached(...args);
+    } catch (error) {
+      if (isOutsideNextRuntime(error)) return load(...args);
+      throw error;
+    }
+  };
+}
 
 // ---------------------------------------------------------------------------
 // DTOs
@@ -103,12 +154,18 @@ export interface ProductCard {
   soldCount: number;
   deliveryDays: number;
   imageUrl: string | null;
-  /** All product images in display order (cards cycle through them on hover). */
+  /**
+   * Product images in display order: the first CARD_IMAGE_LIMIT on cards (they cycle
+   * through them on hover), all of them on ProductDetails.
+   */
   images: string[];
   inStock: boolean;
   /** First variant with stock (or the first variant); used by "add to cart" from a card. */
   defaultVariantId: number | null;
 }
+
+/** Images a product card loads at most (ProductCard cycles through them on hover). */
+export const CARD_IMAGE_LIMIT = 5;
 
 export interface VariantOption {
   id: number;
@@ -200,12 +257,152 @@ const ORDER_BY: Record<ProductSort, Prisma.ProductOrderByWithRelationInput[]> = 
 };
 
 // ---------------------------------------------------------------------------
+// Lookup indexes (categories, attributes, brands)
+// ---------------------------------------------------------------------------
+
+interface CategoryIndexRow {
+  id: number;
+  parentId: number | null;
+  isActive: boolean;
+  sortOrder: number;
+  imageUrl: string | null;
+  iconKey: string | null;
+  translations: { locale: Locale; name: string; slug: string; metaTitle: string | null; metaDescription: string | null }[];
+}
+
+/** Every category (active or not) with its rows in `locale` and English, in sortOrder, id order. */
+async function loadCategoryIndexRows(locale: LocaleCode): Promise<CategoryIndexRow[]> {
+  return prisma.category.findMany({
+    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      parentId: true,
+      isActive: true,
+      sortOrder: true,
+      imageUrl: true,
+      iconKey: true,
+      translations: { where: translationFilter(locale), select: { locale: true, name: true, slug: true, metaTitle: true, metaDescription: true } },
+    },
+  });
+}
+const cachedCategoryIndexRows = catalogCached("category-index", loadCategoryIndexRows);
+
+interface CategoryIndex {
+  byId: Map<number, CategoryIndexRow>;
+  /** Children of a parent id (null = roots), active or not, in sortOrder, id order. */
+  childrenOf: Map<number | null, CategoryIndexRow[]>;
+}
+
+/** The category index of `locale` (2 queries when not cached; memoised per request). */
+const getCategoryIndex = cache(async (locale: LocaleCode): Promise<CategoryIndex> => {
+  const rows = await cachedCategoryIndexRows(locale);
+  const byId = new Map<number, CategoryIndexRow>();
+  const childrenOf = new Map<number | null, CategoryIndexRow[]>();
+  for (const row of rows) {
+    byId.set(row.id, row);
+    const siblings = childrenOf.get(row.parentId) ?? [];
+    siblings.push(row);
+    childrenOf.set(row.parentId, siblings);
+  }
+  return { byId, childrenOf };
+});
+
+interface AttributeIndexValue {
+  id: number;
+  attributeId: number;
+  key: string;
+  colorHex: string | null;
+  sortOrder: number;
+  translations: { locale: Locale; value: string }[];
+}
+
+interface AttributeIndexRow {
+  id: number;
+  key: string;
+  sortOrder: number;
+  translations: { locale: Locale; name: string }[];
+  values: AttributeIndexValue[];
+}
+
+async function loadAttributeIndexRows(locale: LocaleCode): Promise<AttributeIndexRow[]> {
+  const rows = await prisma.attribute.findMany({
+    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      key: true,
+      sortOrder: true,
+      translations: { where: translationFilter(locale), select: { locale: true, name: true } },
+      values: {
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        select: { id: true, key: true, colorHex: true, sortOrder: true, translations: { where: translationFilter(locale), select: { locale: true, value: true } } },
+      },
+    },
+  });
+  return rows.map((row) => ({ ...row, values: row.values.map((value) => ({ ...value, attributeId: row.id })) }));
+}
+const cachedAttributeIndexRows = catalogCached("attribute-index", loadAttributeIndexRows);
+
+interface AttributeIndex {
+  attributes: Map<number, AttributeIndexRow>;
+  values: Map<number, AttributeIndexValue>;
+  byKey: Map<string, AttributeIndexRow>;
+}
+
+/** Attributes and their values with labels in `locale` / English (4 queries when not cached; memoised per request). */
+const getAttributeIndex = cache(async (locale: LocaleCode): Promise<AttributeIndex> => {
+  const rows = await cachedAttributeIndexRows(locale);
+  const attributes = new Map<number, AttributeIndexRow>();
+  const values = new Map<number, AttributeIndexValue>();
+  const byKey = new Map<string, AttributeIndexRow>();
+  for (const row of rows) {
+    attributes.set(row.id, row);
+    byKey.set(row.key, row);
+    for (const value of row.values) values.set(value.id, value);
+  }
+  return { attributes, values, byKey };
+});
+
+interface BrandIndexRow {
+  id: number;
+  slug: string;
+  translations: { locale: Locale; name: string }[];
+}
+
+async function loadBrandIndexRows(locale: LocaleCode): Promise<BrandIndexRow[]> {
+  return prisma.brand.findMany({ select: { id: true, slug: true, translations: { where: translationFilter(locale), select: { locale: true, name: true } } } });
+}
+const cachedBrandIndexRows = catalogCached("brand-index", loadBrandIndexRows);
+
+/** A brand with its name in `locale` / English (null when it has neither row). */
+interface BrandEntry {
+  id: number;
+  slug: string;
+  name: string | null;
+}
+
+/** Brand id → name in `locale` / English (2 queries when not cached; memoised per request). */
+const getBrandIndex = cache(async (locale: LocaleCode): Promise<Map<number, BrandEntry>> => {
+  const rows = await cachedBrandIndexRows(locale);
+  return new Map(rows.map((row) => [row.id, { id: row.id, slug: row.slug, name: pickTranslation(row.translations, locale)?.name ?? null }]));
+});
+
+/** The card / cart form of a brand: only with a translated name. */
+function brandOf(brands: Map<number, BrandEntry>, brandId: number | null): { id: number; name: string; slug: string } | null {
+  const brand = brandId === null ? undefined : brands.get(brandId);
+  return brand?.name ? { id: brand.id, name: brand.name, slug: brand.slug } : null;
+}
+
+function toVariantOption(value: AttributeIndexValue | undefined, locale: LocaleCode): VariantOption | null {
+  if (!value) return null;
+  const t = pickTranslation(value.translations, locale);
+  return { id: value.id, key: value.key, label: t?.value ?? value.key, colorHex: value.colorHex };
+}
+
+// ---------------------------------------------------------------------------
 // Categories
 // ---------------------------------------------------------------------------
 
-type CategoryWithTranslations = Prisma.CategoryGetPayload<{ include: { translations: true } }>;
-
-function toCategoryNode(row: CategoryWithTranslations, locale: LocaleCode): CategoryNode | null {
+function toCategoryNode(row: CategoryIndexRow, locale: LocaleCode): CategoryNode | null {
   const t = pickTranslation(row.translations, locale);
   if (!t) return null;
   return {
@@ -220,39 +417,26 @@ function toCategoryNode(row: CategoryWithTranslations, locale: LocaleCode): Cate
   };
 }
 
-/** Active categories as a nested tree (root → children → grandchildren). */
-export async function getCategoryTree(locale: LocaleCode): Promise<CategoryNode[]> {
-  const rows = await prisma.category.findMany({
-    where: { isActive: true },
-    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-    include: { translations: { where: translationFilter(locale) } },
-  });
-
-  const nodes = new Map<number, CategoryNode>();
-  for (const row of rows) {
-    const node = toCategoryNode(row, locale);
-    if (node) nodes.set(node.id, node);
-  }
-  const roots: CategoryNode[] = [];
-  for (const node of nodes.values()) {
-    if (node.parentId === null) {
-      roots.push(node);
-    } else {
-      nodes.get(node.parentId)?.children.push(node);
-    }
-  }
-  return roots;
-}
+/** Active categories as a nested tree (root → children → grandchildren). A category below a hidden one is left out. */
+export const getCategoryTree = cache(async (locale: LocaleCode): Promise<CategoryNode[]> => {
+  const index = await getCategoryIndex(locale);
+  const build = (parentId: number | null, seen: Set<number>): CategoryNode[] =>
+    (index.childrenOf.get(parentId) ?? []).flatMap((row) => {
+      if (!row.isActive || seen.has(row.id)) return [];
+      const node = toCategoryNode(row, locale);
+      if (!node) return [];
+      node.children = build(row.id, new Set(seen).add(row.id));
+      return [node];
+    });
+  return build(null, new Set());
+});
 
 /** Root → category breadcrumb trail (at most 3 levels). */
-async function getCategoryPath(categoryId: number, locale: LocaleCode): Promise<Breadcrumb[]> {
+function categoryPath(index: CategoryIndex, categoryId: number, locale: LocaleCode): Breadcrumb[] {
   const trail: Breadcrumb[] = [];
   let currentId: number | null = categoryId;
   for (let depth = 0; currentId !== null && depth < 3; depth += 1) {
-    const row: CategoryWithTranslations | null = await prisma.category.findUnique({
-      where: { id: currentId },
-      include: { translations: { where: translationFilter(locale) } },
-    });
+    const row = index.byId.get(currentId);
     if (!row) break;
     const t = pickTranslation(row.translations, locale);
     if (t) trail.unshift({ id: row.id, name: t.name, slug: t.slug });
@@ -262,10 +446,10 @@ async function getCategoryPath(categoryId: number, locale: LocaleCode): Promise<
 }
 
 /** True when an ancestor of the category (starting at `parentId`) is hidden: the whole subtree is then hidden. */
-async function hasInactiveAncestor(parentId: number | null): Promise<boolean> {
+function hasInactiveAncestor(index: CategoryIndex, parentId: number | null): boolean {
   let currentId = parentId;
   for (let depth = 0; currentId !== null && depth < 3; depth += 1) {
-    const row: { parentId: number | null; isActive: boolean } | null = await prisma.category.findUnique({ where: { id: currentId }, select: { parentId: true, isActive: true } });
+    const row = index.byId.get(currentId);
     if (!row) return false;
     if (!row.isActive) return true;
     currentId = row.parentId;
@@ -273,46 +457,22 @@ async function hasInactiveAncestor(parentId: number | null): Promise<boolean> {
   return false;
 }
 
-/**
- * Looks a category up by its slug in the given locale. English fallback (categories
- * created in the admin may not be translated yet): when no row of `locale` has the slug,
- * the ENGLISH row with that slug is used — a category without a row in `locale` renders
- * with its English texts; one that has a row in `locale` comes back with that localized
- * slug, and the page redirects to it (`slug` of the result ≠ the requested slug). A
- * category whose ancestor is hidden is hidden too (null).
- */
-export async function getCategoryBySlug(locale: LocaleCode, slug: string): Promise<CategoryDetails | null> {
-  const include = {
-    category: {
-      include: {
-        translations: { where: translationFilter(locale) },
-        children: {
-          where: { isActive: true },
-          orderBy: [{ sortOrder: "asc" as const }, { id: "asc" as const }],
-          include: { translations: { where: translationFilter(locale) } },
-        },
-      },
-    },
-  };
-  let translation = await prisma.categoryTranslation.findUnique({ where: { locale_slug: { locale: toDbLocale(locale), slug } }, include });
-  if (!translation && locale !== DEFAULT_LOCALE) {
-    translation = await prisma.categoryTranslation.findUnique({ where: { locale_slug: { locale: toDbLocale(DEFAULT_LOCALE), slug } }, include });
-  }
-  if (!translation || !translation.category.isActive) return null;
-  if (await hasInactiveAncestor(translation.category.parentId)) return null;
+const activeNodes = (rows: readonly CategoryIndexRow[], locale: LocaleCode): CategoryNode[] =>
+  rows.filter((row) => row.isActive).flatMap((row) => toCategoryNode(row, locale) ?? []);
 
-  const { category } = translation;
-  const t = pickTranslation(category.translations, locale) ?? translation;
-  const [breadcrumbs, siblingRows] = await Promise.all([
-    getCategoryPath(category.id, locale),
-    category.parentId === null
-      ? Promise.resolve([])
-      : prisma.category.findMany({
-          where: { parentId: category.parentId, isActive: true, id: { not: category.id } },
-          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-          include: { translations: { where: translationFilter(locale) } },
-        }),
-  ]);
+async function findCategoryBySlug(locale: LocaleCode, slug: string): Promise<CategoryDetails | null> {
+  // The database lookup keeps the column's case- / accent-insensitive matching (another
+  // spelling of a slug resolves, and the page redirects to the canonical one).
+  let ref = await prisma.categoryTranslation.findUnique({ where: { locale_slug: { locale: toDbLocale(locale), slug } }, select: { categoryId: true } });
+  if (!ref && locale !== DEFAULT_LOCALE) {
+    ref = await prisma.categoryTranslation.findUnique({ where: { locale_slug: { locale: toDbLocale(DEFAULT_LOCALE), slug } }, select: { categoryId: true } });
+  }
+  if (!ref) return null;
+  const index = await getCategoryIndex(locale);
+  const category = index.byId.get(ref.categoryId);
+  if (!category || !category.isActive || hasInactiveAncestor(index, category.parentId)) return null;
+  const t = pickTranslation(category.translations, locale);
+  if (!t) return null;
 
   return {
     id: category.id,
@@ -323,20 +483,25 @@ export async function getCategoryBySlug(locale: LocaleCode, slug: string): Promi
     iconKey: category.iconKey,
     metaTitle: t.metaTitle,
     metaDescription: t.metaDescription,
-    breadcrumbs,
-    children: category.children
-      .map((child) => toCategoryNode(child, locale))
-      .filter((child): child is CategoryNode => child !== null),
-    siblings: siblingRows.map((row) => toCategoryNode(row, locale)).filter((row): row is CategoryNode => row !== null),
+    breadcrumbs: categoryPath(index, category.id, locale),
+    children: activeNodes(index.childrenOf.get(category.id) ?? [], locale),
+    siblings:
+      category.parentId === null ? [] : activeNodes((index.childrenOf.get(category.parentId) ?? []).filter((row) => row.id !== category.id), locale),
   };
 }
+const cachedCategoryBySlug = catalogCached("category-by-slug", findCategoryBySlug);
 
 /**
- * Slug of one category per locale (hreflang): the locale's own row, otherwise the
- * English slug — getCategoryBySlug answers it there with the English texts — unless
- * another category uses that slug in the locale (then the locale is left out).
+ * Looks a category up by its slug in the given locale. English fallback (categories
+ * created in the admin may not be translated yet): when no row of `locale` has the slug,
+ * the ENGLISH row with that slug is used — a category without a row in `locale` renders
+ * with its English texts; one that has a row in `locale` comes back with that localized
+ * slug, and the page redirects to it (`slug` of the result ≠ the requested slug). A
+ * category whose ancestor is hidden is hidden too (null).
  */
-export async function getCategorySlugs(categoryId: number): Promise<Partial<Record<LocaleCode, string>>> {
+export const getCategoryBySlug = cache((locale: LocaleCode, slug: string): Promise<CategoryDetails | null> => cachedCategoryBySlug(locale, slug));
+
+async function findCategorySlugs(categoryId: number): Promise<Partial<Record<LocaleCode, string>>> {
   const rows = await prisma.categoryTranslation.findMany({ where: { categoryId }, select: { locale: true, slug: true } });
   const slugs: Partial<Record<LocaleCode, string>> = {};
   for (const row of rows) slugs[fromDbLocale(row.locale)] = row.slug;
@@ -352,34 +517,33 @@ export async function getCategorySlugs(categoryId: number): Promise<Partial<Reco
   }
   return slugs;
 }
+const cachedCategorySlugs = catalogCached("category-slugs", findCategorySlugs);
+
+/**
+ * Slug of one category per locale (hreflang): the locale's own row, otherwise the
+ * English slug — getCategoryBySlug answers it there with the English texts — unless
+ * another category uses that slug in the locale (then the locale is left out).
+ */
+export const getCategorySlugs = cache((categoryId: number): Promise<Partial<Record<LocaleCode, string>>> => cachedCategorySlugs(categoryId));
 
 /**
  * The category itself plus every active descendant (used for listings). A parent cycle
  * in the data (prevented by the admin's tree lock, src/lib/admin/catalog.ts) is invalid
  * data: a category already collected is not walked again, so the walk always ends.
  */
-async function getDescendantCategoryIds(categoryId: number): Promise<number[]> {
-  const rows = await prisma.category.findMany({
-    where: { isActive: true },
-    select: { id: true, parentId: true },
-  });
-  const childrenOf = new Map<number | null, number[]>();
-  for (const row of rows) {
-    const list = childrenOf.get(row.parentId) ?? [];
-    list.push(row.id);
-    childrenOf.set(row.parentId, list);
-  }
+function descendantCategoryIds(index: CategoryIndex, categoryId: number): number[] {
   const seen = new Set<number>([categoryId]);
   const queue = [categoryId];
   while (queue.length > 0) {
     const id = queue.shift() as number;
-    for (const child of childrenOf.get(id) ?? []) {
-      if (seen.has(child)) {
-        console.warn(`[i18n-db] category parent cycle at ${child}: skipped`);
+    for (const child of index.childrenOf.get(id) ?? []) {
+      if (!child.isActive) continue;
+      if (seen.has(child.id)) {
+        console.warn(`[i18n-db] category parent cycle at ${child.id}: skipped`);
         continue;
       }
-      seen.add(child);
-      queue.push(child);
+      seen.add(child.id);
+      queue.push(child.id);
     }
   }
   return [...seen];
@@ -389,20 +553,30 @@ async function getDescendantCategoryIds(categoryId: number): Promise<number[]> {
 // Products
 // ---------------------------------------------------------------------------
 
-const productCardInclude = (locale: LocaleCode) =>
+/** Columns of a product card: no descriptions, no whole related models (brand names come from the brand index). */
+const productCardSelect = (locale: LocaleCode) =>
   ({
-    translations: { where: translationFilter(locale) },
-    brand: { include: { translations: { where: translationFilter(locale) } } },
-    images: { orderBy: { sortOrder: "asc" as const } },
+    id: true,
+    sku: true,
+    categoryId: true,
+    brandId: true,
+    salePrice: true,
+    basePrice: true,
+    discountPercent: true,
+    rating: true,
+    reviewsCount: true,
+    soldCount: true,
+    deliveryDays: true,
+    translations: { where: translationFilter(locale), select: { locale: true, name: true, slug: true } },
+    images: { orderBy: [{ sortOrder: "asc" as const }, { id: "asc" as const }], take: CARD_IMAGE_LIMIT, select: { url: true } },
     variants: { select: { id: true, stock: true }, orderBy: { id: "asc" as const } },
-  }) satisfies Prisma.ProductInclude;
+  }) satisfies Prisma.ProductSelect;
 
-type ProductCardRow = Prisma.ProductGetPayload<{ include: ReturnType<typeof productCardInclude> }>;
+type ProductCardRow = Prisma.ProductGetPayload<{ select: ReturnType<typeof productCardSelect> }>;
 
-function toProductCard(row: ProductCardRow, locale: LocaleCode): ProductCard | null {
+function toProductCard(row: ProductCardRow, locale: LocaleCode, brands: Map<number, BrandEntry>): ProductCard | null {
   const t = pickTranslation(row.translations, locale);
   if (!t) return null;
-  const brandTranslation = row.brand ? pickTranslation(row.brand.translations, locale) : undefined;
   const defaultVariant = row.variants.find((variant) => variant.stock > 0) ?? row.variants[0];
   return {
     id: row.id,
@@ -410,10 +584,7 @@ function toProductCard(row: ProductCardRow, locale: LocaleCode): ProductCard | n
     slug: t.slug,
     name: t.name,
     categoryId: row.categoryId,
-    brand:
-      row.brand && brandTranslation
-        ? { id: row.brand.id, name: brandTranslation.name, slug: row.brand.slug }
-        : null,
+    brand: brandOf(brands, row.brandId),
     price: num(row.salePrice),
     basePrice: num(row.basePrice),
     discountPercent: row.discountPercent,
@@ -428,13 +599,11 @@ function toProductCard(row: ProductCardRow, locale: LocaleCode): ProductCard | n
   };
 }
 
-function toVariantOption(
-  value: Prisma.AttributeValueGetPayload<{ include: { translations: true } }> | null,
-  locale: LocaleCode,
-): VariantOption | null {
-  if (!value) return null;
-  const t = pickTranslation(value.translations, locale);
-  return { id: value.id, key: value.key, label: t?.value ?? value.key, colorHex: value.colorHex };
+/** Card rows → DTOs (rows without a translation in the locale or English are dropped). */
+async function toProductCards(rows: readonly ProductCardRow[], locale: LocaleCode): Promise<ProductCard[]> {
+  if (rows.length === 0) return [];
+  const brands = await getBrandIndex(locale);
+  return rows.map((row) => toProductCard(row, locale, brands)).filter((card): card is ProductCard => card !== null);
 }
 
 /**
@@ -446,8 +615,11 @@ function toVariantOption(
  * from the requested one — e.g. `/ru/p/<english-slug>` of a product that does have a
  * Russian row goes to its Russian slug, while a product with only an English row renders
  * its English text at `/ru/p/<english-slug>`.
+ *
+ * Product pages are ISR (the page cache holds the result), so this read is not data-cached;
+ * React `cache()` shares it between the route's layout, generateMetadata and page.
  */
-export async function getProductBySlug(locale: LocaleCode, slug: string): Promise<ProductDetails | null> {
+export const getProductBySlug = cache(async (locale: LocaleCode, slug: string): Promise<ProductDetails | null> => {
   const dbLocale = toDbLocale(locale);
   let ref = await prisma.productTranslation.findUnique({
     where: { locale_slug: { locale: dbLocale, slug } },
@@ -461,57 +633,65 @@ export async function getProductBySlug(locale: LocaleCode, slug: string): Promis
   }
   if (!ref) return null;
 
-  const row = await prisma.product.findFirst({
-    where: { id: ref.productId, isActive: true },
-    include: {
-      translations: { where: translationFilter(locale) },
-      brand: { include: { translations: { where: translationFilter(locale) } } },
-      seller: { include: { translations: { where: translationFilter(locale) } } },
-      images: {
-        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        include: { translations: { where: { locale: dbLocale }, select: { altText: true } } },
-      },
-      variants: {
-        orderBy: { id: "asc" },
-        include: {
-          colorValue: { include: { translations: { where: translationFilter(locale) } } },
-          sizeValue: { include: { translations: { where: translationFilter(locale) } } },
-          images: { orderBy: { sortOrder: "asc" } },
+  const [row, attributeIndex, brands, categoryIndex] = await Promise.all([
+    prisma.product.findFirst({
+      where: { id: ref.productId, isActive: true },
+      select: {
+        id: true,
+        sku: true,
+        categoryId: true,
+        brandId: true,
+        salePrice: true,
+        basePrice: true,
+        discountPercent: true,
+        rating: true,
+        reviewsCount: true,
+        soldCount: true,
+        deliveryDays: true,
+        translations: {
+          where: translationFilter(locale),
+          select: { locale: true, name: true, slug: true, description: true, shortDescription: true, metaTitle: true, metaDescription: true },
         },
-      },
-      attributes: {
-        include: {
-          attribute: { include: { translations: { where: translationFilter(locale) } } },
-          value: { include: { translations: { where: translationFilter(locale) } } },
+        seller: {
+          select: { id: true, rating: true, reviewsCount: true, isVerified: true, logoUrl: true, translations: { where: translationFilter(locale), select: { locale: true, name: true } } },
         },
+        images: {
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          select: { url: true, translations: { where: { locale: dbLocale }, select: { altText: true } } },
+        },
+        variants: {
+          orderBy: { id: "asc" },
+          select: { id: true, sku: true, price: true, stock: true, colorValueId: true, sizeValueId: true, images: { orderBy: { sortOrder: "asc" }, select: { url: true } } },
+        },
+        attributes: { select: { attributeId: true, valueId: true } },
       },
-    },
-  });
+    }),
+    getAttributeIndex(locale),
+    getBrandIndex(locale),
+    getCategoryIndex(locale),
+  ]);
   if (!row) return null;
 
   const t = pickTranslation(row.translations, locale);
   if (!t) return null;
-  const card = toProductCard(
-    { ...row, variants: row.variants.map((v) => ({ id: v.id, stock: v.stock })) },
-    locale,
-  );
+  const card = toProductCard({ ...row, images: row.images.slice(0, CARD_IMAGE_LIMIT), variants: row.variants }, locale, brands);
   if (!card) return null;
 
   const sellerTranslation = pickTranslation(row.seller.translations, locale);
-  const breadcrumbs = await getCategoryPath(row.categoryId, locale);
+  const breadcrumbs = categoryPath(categoryIndex, row.categoryId, locale);
   const category = breadcrumbs[breadcrumbs.length - 1] ?? { id: row.categoryId, name: "", slug: "" };
 
   // Group specs by attribute, keeping the attribute's sort order.
   const groups = new Map<number, ProductAttributeDto & { sortOrder: number }>();
   for (const pa of row.attributes) {
-    const attributeTranslation = pickTranslation(pa.attribute.translations, locale);
-    const option = toVariantOption(pa.value, locale);
-    if (!option) continue;
+    const attribute = attributeIndex.attributes.get(pa.attributeId);
+    const option = toVariantOption(attributeIndex.values.get(pa.valueId), locale);
+    if (!attribute || !option) continue;
     const group = groups.get(pa.attributeId) ?? {
       attributeId: pa.attributeId,
-      key: pa.attribute.key,
-      name: attributeTranslation?.name ?? pa.attribute.key,
-      sortOrder: pa.attribute.sortOrder,
+      key: attribute.key,
+      name: pickTranslation(attribute.translations, locale)?.name ?? attribute.key,
+      sortOrder: attribute.sortOrder,
       values: [],
     };
     group.values.push(option);
@@ -555,13 +735,13 @@ export async function getProductBySlug(locale: LocaleCode, slug: string): Promis
       sku: variant.sku,
       price: num(variant.price),
       stock: variant.stock,
-      color: toVariantOption(variant.colorValue, locale),
-      size: toVariantOption(variant.sizeValue, locale),
+      color: variant.colorValueId === null ? null : toVariantOption(attributeIndex.values.get(variant.colorValueId), locale),
+      size: variant.sizeValueId === null ? null : toVariantOption(attributeIndex.values.get(variant.sizeValueId), locale),
       images: variant.images.map((image) => image.url),
     })),
     attributes,
   };
-}
+});
 
 /** What a listing or facet computation is scoped to. */
 export interface CatalogScope {
@@ -582,16 +762,31 @@ export interface ProductListOptions extends CatalogScope {
   pageSize?: number;
 }
 
-async function scopeWhere(scope: CatalogScope): Promise<Prisma.ProductWhereInput> {
+/** A scope as a Prisma `where` and as the equivalent raw SQL condition on `Product p` (the subtree is resolved once). */
+async function resolveScope(scope: CatalogScope, locale: LocaleCode): Promise<{ where: Prisma.ProductWhereInput; sql: Prisma.Sql }> {
   const where: Prisma.ProductWhereInput = { isActive: true };
-  if (scope.categoryId !== undefined) where.categoryId = { in: await getDescendantCategoryIds(scope.categoryId) };
-  if (scope.brandId !== undefined) where.brandId = scope.brandId;
-  if (scope.sellerId !== undefined) where.sellerId = scope.sellerId;
-  if (scope.ids !== undefined) where.id = { in: scope.ids };
-  return where;
+  const parts: Prisma.Sql[] = [Prisma.sql`p.isActive = 1`];
+  if (scope.categoryId !== undefined) {
+    const ids = descendantCategoryIds(await getCategoryIndex(locale), scope.categoryId);
+    where.categoryId = { in: ids };
+    parts.push(Prisma.sql`p.categoryId IN (${Prisma.join(ids)})`);
+  }
+  if (scope.brandId !== undefined) {
+    where.brandId = scope.brandId;
+    parts.push(Prisma.sql`p.brandId = ${scope.brandId}`);
+  }
+  if (scope.sellerId !== undefined) {
+    where.sellerId = scope.sellerId;
+    parts.push(Prisma.sql`p.sellerId = ${scope.sellerId}`);
+  }
+  if (scope.ids !== undefined) {
+    where.id = { in: scope.ids };
+    parts.push(scope.ids.length > 0 ? Prisma.sql`p.id IN (${Prisma.join(scope.ids)})` : Prisma.sql`1 = 0`);
+  }
+  return { where, sql: Prisma.join(parts, " AND ") };
 }
 
-async function filtersWhere(filters: ProductFilters): Promise<Prisma.ProductWhereInput> {
+async function filtersWhere(filters: ProductFilters, locale: LocaleCode): Promise<Prisma.ProductWhereInput> {
   const where: Prisma.ProductWhereInput = {};
   if (filters.brandIds?.length) where.brandId = { in: filters.brandIds };
   if (filters.priceMin !== undefined || filters.priceMax !== undefined) {
@@ -605,14 +800,14 @@ async function filtersWhere(filters: ProductFilters): Promise<Prisma.ProductWher
   if (filters.minRating !== undefined) where.rating = { gte: filters.minRating };
   if (filters.inStock) where.variants = { some: { stock: { gt: 0 } } };
   if (filters.attributeValueIds?.length) {
-    const values = await prisma.attributeValue.findMany({
-      where: { id: { in: filters.attributeValueIds } },
-      select: { id: true, attributeId: true },
-    });
+    // Value → attribute from the attribute index (unknown ids are ignored, as before).
+    const { values } = await getAttributeIndex(locale);
     const byAttribute = new Map<number, number[]>();
-    for (const value of values) {
+    for (const id of new Set(filters.attributeValueIds)) {
+      const value = values.get(id);
+      if (!value) continue;
       const list = byAttribute.get(value.attributeId) ?? [];
-      list.push(value.id);
+      list.push(id);
       byAttribute.set(value.attributeId, list);
     }
     where.AND = [...byAttribute.values()].map((ids) => ({ attributes: { some: { valueId: { in: ids } } } }));
@@ -620,13 +815,7 @@ async function filtersWhere(filters: ProductFilters): Promise<Prisma.ProductWher
   return where;
 }
 
-/**
- * Paginated product cards across the catalog, optionally limited to a category
- * (including its subcategories), a brand, a search query or explicit ids.
- * `filters.attributeValueIds` are OR-ed within an attribute and AND-ed across attributes.
- * Sort "relevance" keeps the order of `ids` (search ranking) and falls back to "popular".
- */
-export async function listProducts(locale: LocaleCode, options: ProductListOptions = {}): Promise<ProductList> {
+async function findProducts(locale: LocaleCode, options: ProductListOptions = {}): Promise<ProductList> {
   const { categoryId, brandId, sellerId, query, filters = {}, page = 1, pageSize = DEFAULT_PAGE_SIZE } = options;
   const safePage = Math.max(1, Math.floor(page));
   const safePageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(pageSize)));
@@ -636,12 +825,11 @@ export async function listProducts(locale: LocaleCode, options: ProductListOptio
   if (ids === undefined && trimmedQuery) ids = await searchProductIds(locale, trimmedQuery);
 
   const sort: ProductSort = options.sort === "relevance" && ids === undefined ? "popular" : (options.sort ?? "popular");
-  const where: Prisma.ProductWhereInput = {
-    AND: [await scopeWhere({ categoryId, brandId, sellerId, ids }), await filtersWhere(filters)],
-  };
+  const [scope, filter] = await Promise.all([resolveScope({ categoryId, brandId, sellerId, ids }, locale), filtersWhere(filters, locale)]);
+  const where: Prisma.ProductWhereInput = { AND: [scope.where, filter] };
 
-  const finish = (rows: ProductCardRow[], total: number): ProductList => ({
-    items: rows.map((row) => toProductCard(row, locale)).filter((card): card is ProductCard => card !== null),
+  const finish = async (rows: ProductCardRow[], total: number): Promise<ProductList> => ({
+    items: await toProductCards(rows, locale),
     total,
     page: safePage,
     pageSize: safePageSize,
@@ -655,7 +843,7 @@ export async function listProducts(locale: LocaleCode, options: ProductListOptio
     const allowed = new Set(matching.map((row) => row.id));
     const ordered = ids.filter((id) => allowed.has(id));
     const pageIds = ordered.slice((safePage - 1) * safePageSize, safePage * safePageSize);
-    const rows = await prisma.product.findMany({ where: { id: { in: pageIds } }, include: productCardInclude(locale) });
+    const rows = pageIds.length > 0 ? await prisma.product.findMany({ where: { id: { in: pageIds } }, select: productCardSelect(locale) }) : [];
     const byId = new Map(rows.map((row) => [row.id, row]));
     return finish(pageIds.map((id) => byId.get(id)).filter((row): row is ProductCardRow => row !== undefined), ordered.length);
   }
@@ -667,10 +855,22 @@ export async function listProducts(locale: LocaleCode, options: ProductListOptio
       orderBy: ORDER_BY[sort],
       skip: (safePage - 1) * safePageSize,
       take: safePageSize,
-      include: productCardInclude(locale),
+      select: productCardSelect(locale),
     }),
   ]);
   return finish(rows, total);
+}
+const cachedProducts = catalogCached("products", findProducts);
+
+/**
+ * Paginated product cards across the catalog, optionally limited to a category
+ * (including its subcategories), a brand, a search query or explicit ids.
+ * `filters.attributeValueIds` are OR-ed within an attribute and AND-ed across attributes.
+ * Sort "relevance" keeps the order of `ids` (search ranking) and falls back to "popular".
+ * Data-cached (tag "catalog").
+ */
+export function listProducts(locale: LocaleCode, options: ProductListOptions = {}): Promise<ProductList> {
+  return cachedProducts(locale, options);
 }
 
 // ---------------------------------------------------------------------------
@@ -693,14 +893,7 @@ function booleanQuery(query: string): string | null {
   return tokens.length > 0 ? tokens.map((token) => `+${token}*`).join(" ") : null;
 }
 
-/**
- * Ranked product ids for a free-text query in the given locale (English rows
- * are searched too, so Latin brand/type names work in every locale):
- * FULLTEXT MATCH … AGAINST in BOOLEAN MODE for queries with a token ≥ 3 chars
- * (except bn / zh-CN), otherwise accent- and case-insensitive LIKE; plus
- * products whose brand or category name matches.
- */
-export async function searchProductIds(locale: LocaleCode, query: string, limit = SEARCH_LIMIT): Promise<number[]> {
+async function findSearchProductIds(locale: LocaleCode, query: string, limit = SEARCH_LIMIT): Promise<number[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
   const locales = [...new Set([toDbLocale(locale), toDbLocale(DEFAULT_LOCALE)])];
@@ -708,56 +901,51 @@ export async function searchProductIds(locale: LocaleCode, query: string, limit 
   const bump = (id: number, score: number) => scores.set(id, (scores.get(id) ?? 0) + score);
 
   const expression = LIKE_ONLY_LOCALES.has(locale) ? null : booleanQuery(trimmed);
-  if (expression) {
-    const rows = await prisma.$queryRaw<{ id: number; score: number }[]>`
-      SELECT pt.productId AS id,
-             MAX(MATCH(pt.name, pt.shortDescription) AGAINST (${expression} IN BOOLEAN MODE)) AS score
-      FROM ProductTranslation pt
-      JOIN Product p ON p.id = pt.productId
-      WHERE p.isActive = 1
-        AND pt.locale IN (${Prisma.join(locales)})
-        AND MATCH(pt.name, pt.shortDescription) AGAINST (${expression} IN BOOLEAN MODE)
-      GROUP BY pt.productId
-      ORDER BY score DESC
-      LIMIT ${limit}`;
-    for (const row of rows) bump(row.id, 10 + Number(row.score));
-  } else {
-    const rows = await prisma.productTranslation.findMany({
-      where: {
-        locale: { in: locales },
-        product: { isActive: true },
-        OR: [{ name: { contains: trimmed } }, { shortDescription: { contains: trimmed } }],
-      },
-      select: { productId: true, name: true },
-      take: limit,
-    });
-    for (const row of rows) bump(row.productId, row.name.toLowerCase().includes(trimmed.toLowerCase()) ? 10 : 5);
-  }
-
-  // Brand and category name matches (lower weight than a direct hit).
-  const [brands, categories] = await Promise.all([
+  const [direct, brands, categories] = await Promise.all([
+    expression
+      ? prisma.$queryRaw<{ id: number; score: number }[]>`
+          SELECT pt.productId AS id,
+                 MAX(MATCH(pt.name, pt.shortDescription) AGAINST (${expression} IN BOOLEAN MODE)) AS score
+          FROM ProductTranslation pt
+          JOIN Product p ON p.id = pt.productId
+          WHERE p.isActive = 1
+            AND pt.locale IN (${Prisma.join(locales)})
+            AND MATCH(pt.name, pt.shortDescription) AGAINST (${expression} IN BOOLEAN MODE)
+          GROUP BY pt.productId
+          ORDER BY score DESC
+          LIMIT ${limit}`.then((rows) => rows.map((row) => ({ id: row.id, score: 10 + Number(row.score) })))
+      : prisma.productTranslation
+          .findMany({
+            where: {
+              locale: { in: locales },
+              product: { isActive: true },
+              OR: [{ name: { contains: trimmed } }, { shortDescription: { contains: trimmed } }],
+            },
+            select: { productId: true, name: true },
+            take: limit,
+          })
+          .then((rows) => rows.map((row) => ({ id: row.productId, score: row.name.toLowerCase().includes(trimmed.toLowerCase()) ? 10 : 5 }))),
+    // Brand and category name matches (lower weight than a direct hit).
     prisma.brandTranslation.findMany({ where: { locale: { in: locales }, name: { contains: trimmed } }, select: { brandId: true } }),
     prisma.categoryTranslation.findMany({ where: { locale: { in: locales }, name: { contains: trimmed } }, select: { categoryId: true } }),
   ]);
-  if (brands.length > 0) {
-    const rows = await prisma.product.findMany({
-      where: { isActive: true, brandId: { in: brands.map((b) => b.brandId) } },
-      select: { id: true },
-      take: limit,
-    });
-    for (const row of rows) bump(row.id, 4);
-  }
+  for (const hit of direct) bump(hit.id, hit.score);
+
+  const categoryIds = new Set<number>();
   if (categories.length > 0) {
-    const categoryIds = new Set<number>();
-    for (const c of categories) for (const id of await getDescendantCategoryIds(c.categoryId)) categoryIds.add(id);
-    const rows = await prisma.product.findMany({
-      where: { isActive: true, categoryId: { in: [...categoryIds] } },
-      select: { id: true },
-      orderBy: { soldCount: "desc" },
-      take: limit,
-    });
-    for (const row of rows) bump(row.id, 2);
+    const index = await getCategoryIndex(locale);
+    for (const c of new Set(categories.map((row) => row.categoryId))) for (const id of descendantCategoryIds(index, c)) categoryIds.add(id);
   }
+  const [brandProducts, categoryProducts] = await Promise.all([
+    brands.length > 0
+      ? prisma.product.findMany({ where: { isActive: true, brandId: { in: [...new Set(brands.map((b) => b.brandId))] } }, select: { id: true }, take: limit })
+      : Promise.resolve([]),
+    categoryIds.size > 0
+      ? prisma.product.findMany({ where: { isActive: true, categoryId: { in: [...categoryIds] } }, select: { id: true }, orderBy: { soldCount: "desc" }, take: limit })
+      : Promise.resolve([]),
+  ]);
+  for (const row of brandProducts) bump(row.id, 4);
+  for (const row of categoryProducts) bump(row.id, 2);
 
   if (scores.size === 0) return [];
   const popularity = await prisma.product.findMany({
@@ -769,6 +957,18 @@ export async function searchProductIds(locale: LocaleCode, query: string, limit 
     .sort((a, b) => b[1] - a[1] || (sold.get(b[0]) ?? 0) - (sold.get(a[0]) ?? 0) || a[0] - b[0])
     .slice(0, limit)
     .map(([id]) => id);
+}
+const cachedSearchProductIds = catalogCached("search-ids", findSearchProductIds);
+
+/**
+ * Ranked product ids for a free-text query in the given locale (English rows
+ * are searched too, so Latin brand/type names work in every locale):
+ * FULLTEXT MATCH … AGAINST in BOOLEAN MODE for queries with a token ≥ 3 chars
+ * (except bn / zh-CN), otherwise accent- and case-insensitive LIKE; plus
+ * products whose brand or category name matches. Data-cached (tag "catalog").
+ */
+export function searchProductIds(locale: LocaleCode, query: string, limit = SEARCH_LIMIT): Promise<number[]> {
+  return cachedSearchProductIds(locale, query, limit);
 }
 
 export interface SuggestProduct {
@@ -805,24 +1005,22 @@ export async function getSuggestions(
   ]);
   const topIds = ids.slice(0, limits.products);
   const rows = topIds.length
-    ? await prisma.product.findMany({ where: { id: { in: topIds } }, include: productCardInclude(locale) })
+    ? await prisma.product.findMany({ where: { id: { in: topIds } }, select: { ...productCardSelect(locale), images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], take: 1, select: { url: true } } } })
     : [];
   const byId = new Map(rows.map((row) => [row.id, row]));
-  const products = topIds
-    .map((id) => byId.get(id))
-    .filter((row): row is ProductCardRow => row !== undefined)
-    .map((row) => toProductCard(row, locale))
-    .filter((card): card is ProductCard => card !== null)
-    .map((card) => ({
+  const cards = await toProductCards(
+    topIds.map((id) => byId.get(id)).filter((row): row is ProductCardRow => row !== undefined),
+    locale,
+  );
+  return {
+    products: cards.map((card) => ({
       id: card.id,
       slug: card.slug,
       name: card.name,
       brandName: card.brand?.name ?? null,
       imageUrl: card.imageUrl,
       price: card.price,
-    }));
-  return {
-    products,
+    })),
     categories: categoryRows.map((row) => ({ id: row.categoryId, slug: row.slug, name: row.name })),
   };
 }
@@ -860,83 +1058,74 @@ export interface CatalogFacets {
 
 const FACET_ATTRIBUTE_KEYS = ["color", "size", "storage", "ram"];
 
-/** Filter options with counts, computed from every active product in the scope (not from the applied filters). */
-export async function getCatalogFacets(locale: LocaleCode, scope: CatalogScope): Promise<CatalogFacets> {
-  const where = await scopeWhere(scope);
-  const [total, priceAgg, brandGroups, valueGroups, tomorrow, upTo3, rating4, discount, inStock] = await Promise.all([
-    prisma.product.count({ where }),
-    prisma.product.aggregate({ where, _min: { salePrice: true }, _max: { salePrice: true } }),
-    prisma.product.groupBy({ by: ["brandId"], where: { ...where, brandId: { not: null } }, _count: { _all: true } }),
-    prisma.productAttribute.groupBy({
-      by: ["valueId"],
-      where: { product: where, attribute: { key: { in: FACET_ATTRIBUTE_KEYS } } },
-      _count: { _all: true },
-    }),
-    prisma.product.count({ where: { ...where, deliveryDays: { lte: 1 } } }),
-    prisma.product.count({ where: { ...where, deliveryDays: { lte: 3 } } }),
-    prisma.product.count({ where: { ...where, rating: { gte: 4 } } }),
-    prisma.product.count({ where: { ...where, discountPercent: { gt: 0 } } }),
-    prisma.product.count({ where: { ...where, variants: { some: { stock: { gt: 0 } } } } }),
-  ]);
+/** BigInt / Decimal / number / null from a raw aggregate → number. */
+const rawNumber = (value: unknown): number => (value === null || value === undefined ? 0 : Number(typeof value === "object" ? String(value) : value));
 
-  const brandIds = brandGroups.map((g) => g.brandId).filter((id): id is number => id !== null);
-  const brandRows = brandIds.length
-    ? await prisma.brand.findMany({ where: { id: { in: brandIds } }, include: { translations: { where: translationFilter(locale) } } })
-    : [];
-  const brandCount = new Map(brandGroups.map((g) => [g.brandId, g._count._all]));
-  const brands: FacetOption[] = brandRows
-    .map((brand) => ({
-      id: brand.id,
-      key: brand.slug,
-      label: pickTranslation(brand.translations, locale)?.name ?? brand.slug,
-      count: brandCount.get(brand.id) ?? 0,
-      colorHex: null,
-    }))
+async function findCatalogFacets(locale: LocaleCode, scope: CatalogScope): Promise<CatalogFacets> {
+  const [{ where, sql: condition }, attributeIndex] = await Promise.all([resolveScope(scope, locale), getAttributeIndex(locale)]);
+  const facetAttributeIds = FACET_ATTRIBUTE_KEYS.flatMap((key) => attributeIndex.byKey.get(key)?.id ?? []);
+  const [totals, brandGroups, valueGroups, brands] = await Promise.all([
+    // Every scalar facet in one pass over the scope.
+    prisma.$queryRaw<{ total: unknown; minPrice: unknown; maxPrice: unknown; tomorrow: unknown; upTo3: unknown; rating4: unknown; discount: unknown; inStock: unknown }[]>`
+      SELECT COUNT(*) AS total,
+             MIN(p.salePrice) AS minPrice,
+             MAX(p.salePrice) AS maxPrice,
+             SUM(p.deliveryDays <= 1) AS tomorrow,
+             SUM(p.deliveryDays <= 3) AS upTo3,
+             SUM(p.rating >= 4) AS rating4,
+             SUM(p.discountPercent > 0) AS discount,
+             SUM(EXISTS (SELECT 1 FROM ProductVariant v WHERE v.productId = p.id AND v.stock > 0)) AS inStock
+      FROM Product p
+      WHERE ${condition}`,
+    prisma.product.groupBy({ by: ["brandId"], where: { ...where, brandId: { not: null } }, _count: { _all: true } }),
+    facetAttributeIds.length > 0
+      ? prisma.productAttribute.groupBy({ by: ["valueId"], where: { product: where, attributeId: { in: facetAttributeIds } }, _count: { _all: true } })
+      : Promise.resolve([]),
+    getBrandIndex(locale),
+  ]);
+  const row = totals[0];
+  const total = rawNumber(row?.total);
+
+  const brandOptions: FacetOption[] = brandGroups
+    .flatMap((group) => {
+      const brand = group.brandId === null ? undefined : brands.get(group.brandId);
+      return brand ? [{ id: brand.id, key: brand.slug, label: brand.name ?? brand.slug, count: group._count._all, colorHex: null }] : [];
+    })
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, locale));
 
-  const valueIds = valueGroups.map((g) => g.valueId);
-  const valueRows = valueIds.length
-    ? await prisma.attributeValue.findMany({
-        where: { id: { in: valueIds } },
-        include: {
-          translations: { where: translationFilter(locale) },
-          attribute: { include: { translations: { where: translationFilter(locale) } } },
-        },
-        orderBy: [{ attribute: { sortOrder: "asc" } }, { sortOrder: "asc" }],
-      })
-    : [];
-  const valueCount = new Map(valueGroups.map((g) => [g.valueId, g._count._all]));
-  const attributes = new Map<number, FacetAttribute>();
-  for (const value of valueRows) {
-    const group = attributes.get(value.attributeId) ?? {
-      attributeId: value.attributeId,
-      key: value.attribute.key,
-      name: pickTranslation(value.attribute.translations, locale)?.name ?? value.attribute.key,
-      options: [],
-    };
-    group.options.push({
-      id: value.id,
-      key: value.key,
-      label: pickTranslation(value.translations, locale)?.value ?? value.key,
-      count: valueCount.get(value.id) ?? 0,
-      colorHex: value.colorHex,
+  // Options in attribute order, then value order (the index is sorted that way).
+  const valueCount = new Map(valueGroups.map((group) => [group.valueId, group._count._all]));
+  const attributes: FacetAttribute[] = [];
+  for (const attribute of attributeIndex.attributes.values()) {
+    const options = attribute.values.flatMap((value) => {
+      const count = valueCount.get(value.id);
+      if (count === undefined) return [];
+      return [{ id: value.id, key: value.key, label: pickTranslation(value.translations, locale)?.value ?? value.key, count, colorHex: value.colorHex }];
     });
-    attributes.set(value.attributeId, group);
+    if (options.length > 0) {
+      attributes.push({ attributeId: attribute.id, key: attribute.key, name: pickTranslation(attribute.translations, locale)?.name ?? attribute.key, options });
+    }
   }
 
   return {
     total,
-    price:
-      priceAgg._min.salePrice !== null && priceAgg._max.salePrice !== null
-        ? { min: Math.floor(num(priceAgg._min.salePrice)), max: Math.ceil(num(priceAgg._max.salePrice)) }
-        : null,
-    brands,
-    attributes: [...attributes.values()],
-    delivery: { tomorrow, upTo3 },
-    rating4,
-    discount,
-    inStock,
+    price: total > 0 && row?.minPrice != null && row?.maxPrice != null ? { min: Math.floor(rawNumber(row.minPrice)), max: Math.ceil(rawNumber(row.maxPrice)) } : null,
+    brands: brandOptions,
+    attributes,
+    delivery: { tomorrow: rawNumber(row?.tomorrow), upTo3: rawNumber(row?.upTo3) },
+    rating4: rawNumber(row?.rating4),
+    discount: rawNumber(row?.discount),
+    inStock: rawNumber(row?.inStock),
   };
+}
+const cachedCatalogFacets = catalogCached("facets", findCatalogFacets);
+
+/**
+ * Filter options with counts, computed from every active product in the scope (not from
+ * the applied filters). Data-cached (tag "catalog").
+ */
+export function getCatalogFacets(locale: LocaleCode, scope: CatalogScope): Promise<CatalogFacets> {
+  return cachedCatalogFacets(locale, scope);
 }
 
 // ---------------------------------------------------------------------------
@@ -951,13 +1140,20 @@ export interface BrandDetails {
   logoUrl: string | null;
 }
 
-export async function getBrandBySlug(locale: LocaleCode, slug: string): Promise<BrandDetails | null> {
-  const row = await prisma.brand.findUnique({ where: { slug }, include: { translations: { where: translationFilter(locale) } } });
+async function findBrandBySlug(locale: LocaleCode, slug: string): Promise<BrandDetails | null> {
+  const row = await prisma.brand.findUnique({
+    where: { slug },
+    select: { id: true, slug: true, logoUrl: true, translations: { where: translationFilter(locale), select: { locale: true, name: true, description: true } } },
+  });
   if (!row) return null;
   const t = pickTranslation(row.translations, locale);
   if (!t) return null;
   return { id: row.id, slug: row.slug, name: t.name, description: t.description, logoUrl: row.logoUrl };
 }
+const cachedBrandBySlug = catalogCached("brand-by-slug", findBrandBySlug);
+
+/** Brand page lookup (data-cached, tag "catalog"; memoised per request). */
+export const getBrandBySlug = cache((locale: LocaleCode, slug: string): Promise<BrandDetails | null> => cachedBrandBySlug(locale, slug));
 
 // ---------------------------------------------------------------------------
 // Product page helpers: slugs, similar products, batches
@@ -969,9 +1165,9 @@ export async function getBrandBySlug(locale: LocaleCode, slug: string): Promise<
  * the English text — unless another product uses that slug in the locale (its own row
  * wins the lookup, so the URL would show the other product): then the locale is left out
  * (like getCategorySlugs). Returns {} for a missing product, and for an inactive one
- * when `activeOnly` is set.
+ * when `activeOnly` is set. Memoised per request.
  */
-export async function getProductSlugs(productId: number, options: { activeOnly?: boolean } = {}): Promise<Partial<Record<LocaleCode, string>>> {
+export const getProductSlugs = cache(async (productId: number, options: { activeOnly?: boolean } = {}): Promise<Partial<Record<LocaleCode, string>>> => {
   if (!Number.isSafeInteger(productId) || productId <= 0 || productId > 2_147_483_647) return {};
   const rows = await prisma.productTranslation.findMany({
     where: { productId, ...(options.activeOnly ? { product: { isActive: true } } : {}) },
@@ -991,47 +1187,36 @@ export async function getProductSlugs(productId: number, options: { activeOnly?:
     for (const code of missing) if (!taken.has(code)) slugs[code] = english;
   }
   return slugs;
-}
+});
 
-/** Other popular products from the same (leaf) category. */
+/**
+ * Other popular products from the same (leaf) category, topped up from sibling leaves
+ * (leaves hold only a few products): the ids of both come in parallel, then one card load.
+ */
 export async function getSimilarProducts(locale: LocaleCode, productId: number, categoryId: number, limit = 12): Promise<ProductCard[]> {
   const orderBy: Prisma.ProductOrderByWithRelationInput[] = [{ soldCount: "desc" }, { id: "asc" }];
-  const sameLeaf = await prisma.product.findMany({
-    where: { isActive: true, categoryId, id: { not: productId } },
-    orderBy,
-    take: limit,
-    include: productCardInclude(locale),
-  });
-  let rows = sameLeaf;
-  // Leaves hold only a few products, so top up from sibling leaves under the same parent.
-  if (rows.length < limit) {
-    const leaf = await prisma.category.findUnique({ where: { id: categoryId }, select: { parentId: true } });
-    if (leaf?.parentId) {
-      const siblings = await prisma.category.findMany({ where: { parentId: leaf.parentId, isActive: true, id: { not: categoryId } }, select: { id: true } });
-      if (siblings.length > 0) {
-        const extra = await prisma.product.findMany({
-          where: { isActive: true, categoryId: { in: siblings.map((sibling) => sibling.id) }, id: { not: productId } },
-          orderBy,
-          take: limit - rows.length,
-          include: productCardInclude(locale),
-        });
-        rows = [...rows, ...extra];
-      }
-    }
-  }
-  return rows.map((row) => toProductCard(row, locale)).filter((card): card is ProductCard => card !== null);
+  const index = await getCategoryIndex(locale);
+  const parentId = index.byId.get(categoryId)?.parentId ?? null;
+  const siblingIds = parentId === null ? [] : (index.childrenOf.get(parentId) ?? []).filter((row) => row.isActive && row.id !== categoryId).map((row) => row.id);
+  const [sameLeaf, fromSiblings] = await Promise.all([
+    prisma.product.findMany({ where: { isActive: true, categoryId, id: { not: productId } }, orderBy, take: limit, select: { id: true } }),
+    siblingIds.length > 0
+      ? prisma.product.findMany({ where: { isActive: true, categoryId: { in: siblingIds }, id: { not: productId } }, orderBy, take: limit, select: { id: true } })
+      : Promise.resolve([]),
+  ]);
+  const ids = [...sameLeaf, ...fromSiblings].map((row) => row.id).slice(0, limit);
+  return getProductsByIds(locale, ids);
 }
 
 /** Product cards for explicit ids, in the given order (favorites, recently viewed). */
 export async function getProductsByIds(locale: LocaleCode, ids: number[]): Promise<ProductCard[]> {
   if (ids.length === 0) return [];
-  const rows = await prisma.product.findMany({ where: { id: { in: ids }, isActive: true }, include: productCardInclude(locale) });
+  const rows = await prisma.product.findMany({ where: { id: { in: ids }, isActive: true }, select: productCardSelect(locale) });
   const byId = new Map(rows.map((row) => [row.id, row]));
-  return ids
-    .map((id) => byId.get(id))
-    .filter((row): row is ProductCardRow => row !== undefined)
-    .map((row) => toProductCard(row, locale))
-    .filter((card): card is ProductCard => card !== null);
+  return toProductCards(
+    ids.map((id) => byId.get(id)).filter((row): row is ProductCardRow => row !== undefined),
+    locale,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -1048,8 +1233,20 @@ export interface SellerDetails {
   logoUrl: string | null;
 }
 
-export async function getSellerById(locale: LocaleCode, id: number): Promise<SellerDetails | null> {
-  const row = await prisma.seller.findUnique({ where: { id }, include: { translations: { where: translationFilter(locale) } } });
+async function findSellerById(locale: LocaleCode, id: number): Promise<SellerDetails | null> {
+  // An INT id: anything else (e.g. /seller/99999999999) is not found rather than a query error.
+  if (!Number.isSafeInteger(id) || id <= 0 || id > 2_147_483_647) return null;
+  const row = await prisma.seller.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      rating: true,
+      reviewsCount: true,
+      isVerified: true,
+      logoUrl: true,
+      translations: { where: translationFilter(locale), select: { locale: true, name: true, about: true } },
+    },
+  });
   if (!row) return null;
   const t = pickTranslation(row.translations, locale);
   if (!t) return null;
@@ -1063,6 +1260,10 @@ export async function getSellerById(locale: LocaleCode, id: number): Promise<Sel
     logoUrl: row.logoUrl,
   };
 }
+const cachedSellerById = catalogCached("seller-by-id", findSellerById);
+
+/** Seller page lookup (data-cached, tag "catalog"; memoised per request). */
+export const getSellerById = cache((locale: LocaleCode, id: number): Promise<SellerDetails | null> => cachedSellerById(locale, id));
 
 // ---------------------------------------------------------------------------
 // Reviews and questions
@@ -1129,19 +1330,23 @@ function photosOf(value: Prisma.JsonValue | null): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
+/** Star distribution, average and photo count of the approved reviews (2 queries; the average comes from the distribution). */
 export async function getReviewSummary(productId: number): Promise<ReviewSummary> {
-  const [groups, withPhotos, agg] = await Promise.all([
+  const [groups, withPhotos] = await Promise.all([
     prisma.review.groupBy({ by: ["rating"], where: { productId, isApproved: true }, _count: { _all: true } }),
     prisma.review.count({ where: { productId, isApproved: true, photos: { not: Prisma.DbNull } } }),
-    prisma.review.aggregate({ where: { productId, isApproved: true }, _avg: { rating: true }, _count: { _all: true } }),
   ]);
   const distribution = [0, 0, 0, 0, 0];
+  let total = 0;
+  let sum = 0;
   for (const group of groups) {
+    total += group._count._all;
+    sum += group.rating * group._count._all;
     if (group.rating >= 1 && group.rating <= 5) distribution[group.rating - 1] = group._count._all;
   }
   return {
-    average: Math.round((agg._avg.rating ?? 0) * 10) / 10,
-    total: agg._count._all,
+    average: total > 0 ? Math.round((sum / total) * 10) / 10 : 0,
+    total,
     distribution,
     withPhotos,
   };
@@ -1162,7 +1367,18 @@ export async function getReviews(productId: number, options: ReviewListOptions =
       orderBy,
       skip: (safePage - 1) * pageSize,
       take: pageSize,
-      include: { user: { select: { name: true } } },
+      select: {
+        id: true,
+        rating: true,
+        text: true,
+        photos: true,
+        locale: true,
+        helpfulCount: true,
+        createdAt: true,
+        storeReply: true,
+        storeReplyAt: true,
+        user: { select: { name: true } },
+      },
     }),
   ]);
   return {
@@ -1208,9 +1424,16 @@ export async function getQuestions(productId: number, limit = 20): Promise<Quest
     where: { productId, isApproved: true },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit,
-    include: {
+    select: {
+      id: true,
+      text: true,
+      locale: true,
+      createdAt: true,
       user: { select: { name: true } },
-      answers: { orderBy: { createdAt: "asc" }, include: { user: { select: { name: true } } } },
+      answers: {
+        orderBy: { createdAt: "asc" },
+        select: { id: true, text: true, createdAt: true, isOfficial: true, user: { select: { name: true } } },
+      },
     },
   });
   return rows.map((row) => ({
@@ -1259,32 +1482,33 @@ export interface CartLineDto {
   available: boolean;
 }
 
-/** Resolves cart entries to current product/variant data in the given locale. */
+/**
+ * Resolves cart entries to current product/variant data in the given locale. Prices and
+ * stock are read live (never data-cached); labels (brand, colour, size) come from the indexes.
+ */
 export async function getCartLines(locale: LocaleCode, items: CartLineRequest[]): Promise<CartLineDto[]> {
   const productIds = [...new Set(items.map((item) => item.productId))];
   if (productIds.length === 0) return [];
   const rows = await prisma.product.findMany({
     where: { id: { in: productIds } },
-    include: {
-      translations: { where: translationFilter(locale) },
-      brand: { include: { translations: { where: translationFilter(locale) } } },
-      seller: { include: { translations: { where: translationFilter(locale) } } },
-      images: { orderBy: { sortOrder: "asc" }, take: 1 },
+    select: {
+      id: true,
+      isActive: true,
+      brandId: true,
+      salePrice: true,
+      basePrice: true,
+      discountPercent: true,
+      translations: { where: translationFilter(locale), select: { locale: true, name: true, slug: true } },
+      seller: { select: { id: true, translations: { where: translationFilter(locale), select: { locale: true, name: true } } } },
+      images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], take: 1, select: { url: true } },
       variants: {
         orderBy: { id: "asc" },
-        include: {
-          colorValue: { include: { translations: { where: translationFilter(locale) } } },
-          sizeValue: {
-            include: {
-              translations: { where: translationFilter(locale) },
-              attribute: { include: { translations: { where: translationFilter(locale) } } },
-            },
-          },
-          images: { orderBy: { sortOrder: "asc" }, take: 1 },
-        },
+        select: { id: true, price: true, stock: true, colorValueId: true, sizeValueId: true, images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } } },
       },
     },
   });
+  if (rows.length === 0) return [];
+  const [attributeIndex, brands] = await Promise.all([getAttributeIndex(locale), getBrandIndex(locale)]);
   const byId = new Map(rows.map((row) => [row.id, row]));
 
   return items.flatMap((item) => {
@@ -1296,8 +1520,10 @@ export async function getCartLines(locale: LocaleCode, items: CartLineRequest[])
       item.variantId === null
         ? (row.variants.find((v) => v.stock > 0) ?? row.variants[0])
         : row.variants.find((v) => v.id === item.variantId);
-    const secondAxisName = variant?.sizeValue ? pickTranslation(variant.sizeValue.attribute.translations, locale)?.name : undefined;
-    const secondAxisOption = variant ? toVariantOption(variant.sizeValue, locale) : null;
+    const sizeValue = variant?.sizeValueId == null ? undefined : attributeIndex.values.get(variant.sizeValueId);
+    const sizeAttribute = sizeValue ? attributeIndex.attributes.get(sizeValue.attributeId) : undefined;
+    const secondAxisName = sizeAttribute ? pickTranslation(sizeAttribute.translations, locale)?.name : undefined;
+    const secondAxisOption = toVariantOption(sizeValue, locale);
     const salePrice = num(row.salePrice);
     const variantPrice = variant ? num(variant.price) : salePrice;
     return [
@@ -1307,13 +1533,13 @@ export async function getCartLines(locale: LocaleCode, items: CartLineRequest[])
         name: t.name,
         slug: t.slug,
         imageUrl: variant?.images[0]?.url ?? row.images[0]?.url ?? null,
-        brandName: row.brand ? (pickTranslation(row.brand.translations, locale)?.name ?? null) : null,
+        brandName: brandOf(brands, row.brandId)?.name ?? null,
         price: variantPrice,
         // Keep the product's discount ratio for the strike-through price of a variant.
         basePrice: salePrice > 0 ? Math.round((num(row.basePrice) * variantPrice) / salePrice * 100) / 100 : variantPrice,
         discountPercent: row.discountPercent,
         stock: variant?.stock ?? 0,
-        color: variant ? toVariantOption(variant.colorValue, locale) : null,
+        color: variant?.colorValueId == null ? null : toVariantOption(attributeIndex.values.get(variant.colorValueId), locale),
         secondAxis: secondAxisOption && secondAxisName ? { name: secondAxisName, option: secondAxisOption } : null,
         seller: { id: row.seller.id, name: pickTranslation(row.seller.translations, locale)?.name ?? "" },
         available: row.isActive && variant !== undefined,
@@ -1340,15 +1566,12 @@ export function searchProducts(locale: LocaleCode, query: string, page = 1, page
 }
 
 /** Resolves a category id to its localized name and slug (used for locale-neutral links such as /c/{id}). */
-export async function getCategoryById(locale: LocaleCode, id: number): Promise<Breadcrumb | null> {
-  const row = await prisma.category.findFirst({
-    where: { id, isActive: true },
-    include: { translations: { where: translationFilter(locale) } },
-  });
-  if (!row) return null;
+export const getCategoryById = cache(async (locale: LocaleCode, id: number): Promise<Breadcrumb | null> => {
+  const row = (await getCategoryIndex(locale)).byId.get(id);
+  if (!row || !row.isActive) return null;
   const t = pickTranslation(row.translations, locale);
   return t ? { id: row.id, name: t.name, slug: t.slug } : null;
-}
+});
 
 // ---------------------------------------------------------------------------
 // Marketing content
@@ -1364,7 +1587,7 @@ export interface BannerDto {
   endsAt: string | null;
 }
 
-/** Active banners for a slot, honouring the optional start/end dates. */
+/** Active banners for a slot, honouring the optional start/end dates (read live: schedules are minute-exact). */
 export async function getBanners(locale: LocaleCode, position: "hero" | "strip" | "sidebar" = "hero"): Promise<BannerDto[]> {
   const now = new Date();
   const rows = await prisma.banner.findMany({
@@ -1375,7 +1598,12 @@ export async function getBanners(locale: LocaleCode, position: "hero" | "strip" 
       AND: [{ OR: [{ endsAt: null }, { endsAt: { gte: now } }] }],
     },
     orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-    include: { translations: { where: translationFilter(locale) } },
+    select: {
+      id: true,
+      linkUrl: true,
+      endsAt: true,
+      translations: { where: translationFilter(locale), select: { locale: true, imageUrl: true, title: true, subtitle: true } },
+    },
   });
   return rows.flatMap((row) => {
     // A row created in the admin before its image was uploaded has imageUrl "": skip it
@@ -1399,7 +1627,7 @@ export async function getPickupPoints(locale: LocaleCode): Promise<PickupPointDt
   const rows = await prisma.pickupPoint.findMany({
     where: { isActive: true },
     orderBy: { id: "asc" },
-    include: { translations: { where: translationFilter(locale) } },
+    select: { id: true, lat: true, lng: true, translations: { where: translationFilter(locale), select: { locale: true, name: true, address: true, hours: true } } },
   });
   return rows.flatMap((row) => {
     const t = pickTranslation(row.translations, locale);

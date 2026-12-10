@@ -43,3 +43,13 @@ next-env.d.ts
 
 # admin uploads (LocalStorage, src/lib/storage); removed by npm run db:seed
 /public/uploads/
+
+# secondary builds next to a running dev server (NEXT_DIST_DIR), bundle reports
+/.next-*/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/e2e/.auth/

@@ -4,6 +4,7 @@ import { NextResponse, type NextFetchEvent, type NextMiddleware, type NextReques
 import { authConfig } from "./auth.config";
 import { routing } from "./i18n/routing";
 import { isStaffRole } from "./lib/admin/roles";
+import { buildContentSecurityPolicy, createNonce, cspModeFor, isHttpsSiteUrl } from "./lib/security/headers";
 
 /**
  * 1. next-intl (every matched request): locale detection order
@@ -33,6 +34,9 @@ import { isStaffRole } from "./lib/admin/roles";
  * session Set-Cookie. It uses the edge-safe src/auth.config.ts: the JWT is
  * decoded, no database is touched. Pages still check the session themselves
  * (`requirePageUser`, `requireStaffPage`), this is the first line of defence.
+ *
+ * 4. Content-Security-Policy on every page response (after 1–3, which it does
+ *    not change): see withContentSecurityPolicy below.
  */
 const intlMiddleware = createIntlMiddleware(routing);
 
@@ -147,12 +151,66 @@ const protect: ProtectedMiddleware = (request) => {
 
 const authMiddleware = auth(protect);
 
-export default function middleware(request: NextRequest, event: NextFetchEvent) {
+/** Locale detection, protection and redirects (unchanged by the CSP step below). */
+function route(request: NextRequest, event: NextFetchEvent): ReturnType<NextMiddleware> {
   if (matchProtectedPath(request.nextUrl.pathname)) return authMiddleware(request, event);
   const response = intlMiddleware(request);
   const rewritten = rewrittenPathname(response, request.url);
   if (rewritten !== null && matchProtectedPath(rewritten)) return authMiddleware(request, event);
   return response;
+}
+
+const IS_DEV = process.env.NODE_ENV === "development";
+const IS_HTTPS = isHttpsSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
+const LOCALE_LIST: readonly string[] = routing.locales;
+
+/**
+ * Next.js forwards request headers to the render only through this protocol
+ * (what `NextResponse.next({ request: { headers } })` writes): the list of
+ * header names in x-middleware-override-headers, each value in
+ * x-middleware-request-<name>. next-intl's next/rewrite responses already
+ * carry the full list; it is rebuilt from the request when missing.
+ */
+function forwardRequestHeaders(response: Response, request: NextRequest, extra: Record<string, string>): void {
+  const existing = response.headers.get("x-middleware-override-headers");
+  const names = existing ? existing.split(",").map((name) => name.trim()).filter(Boolean) : [];
+  if (!existing) {
+    request.headers.forEach((value, name) => {
+      response.headers.set(`x-middleware-request-${name}`, value);
+      names.push(name);
+    });
+  }
+  for (const [name, value] of Object.entries(extra)) {
+    response.headers.set(`x-middleware-request-${name}`, value);
+    if (!names.includes(name)) names.push(name);
+  }
+  response.headers.set("x-middleware-override-headers", names.join(","));
+}
+
+/**
+ * Content-Security-Policy (src/lib/security/headers.ts): on routes rendered
+ * per request a fresh nonce, forwarded to the render as the request's own
+ * Content-Security-Policy header — Next.js reads the nonce from it and adds it
+ * to every script it emits — and set on the response; cached routes get the
+ * nonce-free policy. Redirects carry no document and get no policy.
+ */
+function withContentSecurityPolicy(request: NextRequest, response: Response): Response {
+  if (response.status >= 300 && response.status < 400 && response.headers.has("location")) return response;
+  const renderedPath = rewrittenPathname(response, request.url) ?? request.nextUrl.pathname;
+  if (cspModeFor(renderedPath, LOCALE_LIST) === "nonce") {
+    const nonce = createNonce();
+    const policy = buildContentSecurityPolicy({ mode: "nonce", nonce, dev: IS_DEV, https: IS_HTTPS });
+    forwardRequestHeaders(response, request, { "content-security-policy": policy, "x-nonce": nonce });
+    response.headers.set("Content-Security-Policy", policy);
+  } else {
+    response.headers.set("Content-Security-Policy", buildContentSecurityPolicy({ mode: "static", dev: IS_DEV, https: IS_HTTPS }));
+  }
+  return response;
+}
+
+export default async function middleware(request: NextRequest, event: NextFetchEvent) {
+  const response = await route(request, event);
+  return response instanceof Response ? withContentSecurityPolicy(request, response) : response;
 }
 
 export const config = {

@@ -111,7 +111,7 @@ export async function requestContactChange(input: unknown): Promise<RequestConta
   const { kind, locale } = parsed.data;
   if (kind === "phone" && !phoneSignInAvailable()) return { ok: false, error: "unavailable" };
 
-  const slot = takeContactChangeSlot(userId);
+  const slot = await takeContactChangeSlot(userId);
   if (!slot.ok) return { ok: false, error: "rate_limited", retryAfterSec: slot.retryAfterSec };
 
   const availability = await checkContactAvailability(userId, kind, value);

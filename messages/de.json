@@ -1,6 +1,9 @@
 {
   "meta": {
-    "description": "Shoppen Sie Millionen Produkte von Tausenden Verkäufern – mit schneller Lieferung und einfacher Rücksendung."
+    "description": "Shoppen Sie Millionen Produkte von Tausenden Verkäufern – mit schneller Lieferung und einfacher Rücksendung.",
+    "tagline": "Millionen Produkte, schnelle Lieferung und einfache Rückgabe",
+    "homeTitle": "{storeName}: Online-Marktplatz mit schneller Lieferung",
+    "ogImageAlt": "{storeName}: {tagline}"
   },
   "nav": {
     "home": "Startseite",
@@ -364,6 +367,14 @@
       "maxLength": "Maximal {max} Zeichen erlaubt",
       "passwordMismatch": "Die Passwörter stimmen nicht überein",
       "phone": "Bitte geben Sie eine gültige Telefonnummer ein"
+    },
+    "rateLimited": "Zu viele Versuche in kurzer Zeit. Bitte warten Sie einige Minuten und versuchen Sie es dann erneut.",
+    "goHome": "Zur Startseite",
+    "notFoundSearch": "Im Shop suchen",
+    "page": {
+      "title": "Etwas ist schiefgelaufen",
+      "description": "Diese Seite konnte nicht geladen werden. Versuchen Sie es erneut oder kehren Sie zur Startseite zurück.",
+      "reference": "Fehlercode: {digest}"
     }
   },
   "empty": {
@@ -986,7 +997,8 @@
         "usage_limit": "Dieser Gutscheincode wurde bereits zu oft eingelöst.",
         "min_total": "Dieser Code gilt für Bestellungen ab {amount}.",
         "not_applicable": "Dieser Code gilt nicht für die Artikel in Ihrer Bestellung.",
-        "generic": "Der Code konnte nicht geprüft werden. Bitte versuchen Sie es erneut."
+        "generic": "Der Code konnte nicht geprüft werden. Bitte versuchen Sie es erneut.",
+        "rate_limited": "Zu viele Gutscheincode-Prüfungen. Bitte warten Sie einige Minuten und versuchen Sie es dann erneut."
       }
     },
     "summary": {
@@ -1025,7 +1037,8 @@
       "checkRecipient": "Bitte überprüfen Sie die Empfängerdaten.",
       "tooManyOpenOrders": "Sie haben bereits {max} unbezahlte Bestellungen per Nachnahme. Nehmen Sie eine davon entgegen oder stornieren Sie sie – oder bezahlen Sie mit Karte.",
       "uncertain": "Wir konnten nicht feststellen, ob Ihre Bestellung aufgegeben wurde. Prüfen Sie Ihre Bestellungen, bevor Sie es erneut versuchen.",
-      "amountTooLarge": "Diese Bestellung ist zu groß, um sie auf einmal aufzugeben. Entfernen Sie einige Artikel oder verringern Sie die Mengen und versuchen Sie es erneut."
+      "amountTooLarge": "Diese Bestellung ist zu groß, um sie auf einmal aufzugeben. Entfernen Sie einige Artikel oder verringern Sie die Mengen und versuchen Sie es erneut.",
+      "rateLimited": "Zu viele Bestellversuche. Bitte warten Sie einige Minuten und versuchen Sie es dann erneut."
     },
     "empty": {
       "title": "Es gibt noch nichts zu bestellen",
@@ -1163,6 +1176,14 @@
         "title": "Seite nicht gefunden",
         "description": "Diese Seite im Adminbereich existiert nicht, oder Ihre Rolle hat keinen Zugriff darauf.",
         "backToDashboard": "Zurück zur Übersicht"
+      },
+      "error": {
+        "description": "Diese Seite im Adminbereich konnte nicht geladen werden. Versuchen Sie es erneut oder kehren Sie zur Übersicht zurück."
+      },
+      "forbidden": {
+        "title": "Zugriff verweigert",
+        "description": "Dieses Produkt gehört einem anderen Verkäufer, daher kann Ihr Konto es nicht öffnen.",
+        "backToProducts": "Zurück zu den Produkten"
       }
     },
     "search": {
@@ -3006,7 +3027,7 @@
     },
     "banners": {
       "title": "Banner",
-      "description": "Werbebanner auf der Startseite: Platzierung, Reihenfolge, Zeitplan, Link sowie Bilder und Texte für jede Sprache.",
+      "description": "Werbebanner auf der Startseite und den Kategorieseiten: Platzierung, Reihenfolge, Zeitplan, Link sowie Bilder und Texte für jede Sprache.",
       "intro": "Ziehen Sie den Griff oder verwenden Sie darauf die Pfeiltasten, um die Reihenfolge zu ändern. Das erste Banner einer Platzierung wird zuerst angezeigt.",
       "add": "Neues Banner",
       "addTo": "Hinzufügen: {position}",
@@ -3036,8 +3057,8 @@
       },
       "positionHints": {
         "hero": "Das große Karussell oben auf der Startseite.",
-        "strip": "Für ein künftiges Layout gespeichert. Der Shop zeigt noch keine Banner in der Bannerleiste an.",
-        "sidebar": "Für ein künftiges Layout gespeichert. Der Shop zeigt noch keine Banner in der Seitenleiste an."
+        "strip": "Eine schmale Werbeleiste unter dem Seitenkopf der Startseite. Mehrere Banner der Bannerleiste wechseln sich ab.",
+        "sidebar": "Werbekarten unter den Filtern der Kategorieseiten, auf Bildschirmen ab 1024 px Breite."
       },
       "status": {
         "live": "Online",
@@ -3122,7 +3143,9 @@
         "imageAfterSave": "Bilder können hochgeladen werden, nachdem das Banner gespeichert wurde.",
         "imageLabel": "Bannerbild für {language}",
         "useEnglishImage": "Englisches Bild verwenden",
-        "preview": "Vorschau"
+        "preview": "Vorschau",
+        "imageHintStrip": "Hintergrund hinter dem Text unter einer dunklen Überlagerung in der Markenfarbe, auf die Höhe der Leiste über die ganze Bildschirmbreite zugeschnitten: Jedes breite Bild ohne wichtige Details eignet sich. JPEG, PNG, WebP oder AVIF, bis 10 MB.",
+        "imageHintSidebar": "Wird im Format 4:3 auf einer etwa 280 px breiten Karte gezeigt, idealerweise 1200 × 900 px. JPEG, PNG, WebP oder AVIF, bis 10 MB."
       },
       "preview": {
         "deviceLabel": "Vorschaugröße",
@@ -3134,8 +3157,9 @@
         "untitled": "ohne Titel",
         "noImage": "Noch kein Bild",
         "description": "So sieht die ausgewählte Sprache im Karussell der Startseite in echter Foliengröße aus.",
-        "notShown": "Der Shop zeigt diese Platzierung noch nicht an. Die Vorschau zeigt, wie das Banner im Karussell der Startseite aussehen würde.",
-        "fallback": "Für {language} gibt es noch keine vollständige Version, daher sehen Kunden in dieser Sprache das hier gezeigte englische Banner."
+        "fallback": "Für {language} gibt es noch keine vollständige Version, daher sehen Kunden in dieser Sprache das hier gezeigte englische Banner.",
+        "descriptionStrip": "So sieht die ausgewählte Sprache in der Werbeleiste unter dem Seitenkopf der Startseite aus, in echter Bildschirmbreite.",
+        "descriptionSidebar": "So sieht die ausgewählte Sprache als Werbekarte unter den Filtern der Kategorieseiten aus. Nur auf Bildschirmen ab 1024 px Breite zu sehen."
       },
       "link": {
         "label": "Öffnet",

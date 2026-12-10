@@ -1,44 +1,35 @@
-import { Inter, Noto_Sans_Bengali, Noto_Sans_SC } from "next/font/google";
+import { Inter } from "next/font/google";
 
 /**
- * Fonts are loaded once at module scope (required by next/font) and exposed
- * as CSS variables on <html>. The body gets a per-locale font class that maps
- * to the stacks defined in globals.css (--font-sans / --font-bengali / --font-chinese).
+ * Inter is the only web font (Latin and Cyrillic). It is loaded once at module
+ * scope (required by next/font) and exposed as a CSS variable on <html>. The body
+ * gets a per-locale font class that maps to the stacks defined in globals.css
+ * (--font-sans / --font-bengali / --font-chinese).
  *
- * Adding a font for a new script: declare it here, append its `.variable` to
- * `fontVariables`, add the class to `FontClass` + `fontClassFor`, and define
- * the matching `--font-<name>` stack in globals.css.
+ * Bengali and Chinese use system font stacks (Noto Sans Bengali / Nirmala UI /
+ * Kohinoor Bangla / Vrinda; PingFang SC / Microsoft YaHei / Noto Sans CJK SC):
+ * their web fonts were 100+ KB downloads before the first paint (Bengali) and
+ * ~100 unicode-range faces of render-blocking CSS on every page (Chinese).
+ *
+ * Adding a script: add its stack as `--font-<name>` in globals.css (system fonts
+ * first, Inter in front for Latin characters), add the class to `FontClass` and
+ * map the locale in `fontClassFor`. A web font via next/font ships its CSS to every
+ * page of every locale — measure before adding one.
  *
  * Note: `subsets` only selects which files get a <link rel="preload">; every
- * unicode-range slice of the font is still available on demand.
+ * unicode-range slice of Inter (Cyrillic included) is still available on demand.
+ * Only Latin is preloaded: it is on every page, while a Cyrillic preload would be
+ * an extra high-priority download before the main image on the 7 other locales.
  */
 
 export const inter = Inter({
-  subsets: ["latin", "cyrillic"],
+  subsets: ["latin"],
   variable: "--font-inter",
   display: "swap",
 });
 
-export const notoSansBengali = Noto_Sans_Bengali({
-  subsets: ["bengali", "latin"],
-  variable: "--font-noto-bengali",
-  display: "swap",
-  preload: false,
-});
-
-export const notoSansSC = Noto_Sans_SC({
-  subsets: ["latin"],
-  variable: "--font-noto-sc",
-  display: "swap",
-  preload: false,
-});
-
 /** All font CSS-variable classes, applied to <html>. */
-export const fontVariables = [
-  inter.variable,
-  notoSansBengali.variable,
-  notoSansSC.variable,
-].join(" ");
+export const fontVariables = inter.variable;
 
 export type FontClass = "font-sans" | "font-bengali" | "font-chinese";
 

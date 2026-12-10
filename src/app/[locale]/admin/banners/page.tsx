@@ -4,6 +4,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BANNER_POSITIONS, type BannerPositionCode } from "@/components/admin/banners/banner-form";
 import { BannersManager, type BannerEditorTarget } from "@/components/admin/banners/BannersManager";
+import { loadBannerPreviewLabels } from "@/components/admin/banners/preview-labels";
 import { PageHeader } from "@/components/admin/shell/PageHeader";
 import { routing } from "@/i18n/routing";
 import { requireAdminPage } from "@/lib/admin/access";
@@ -42,7 +43,12 @@ export default async function BannersPage({ params, searchParams }: Props) {
   const editParam = first(raw.edit);
   const user = await requireAdminPage(locale, editParam && /^\d{1,10}$/.test(editParam) ? `/admin/banners?edit=${editParam}` : "/admin/banners");
 
-  const [banners, tree, t] = await Promise.all([listAdminBanners(user, locale), getAdminCategoryTree(locale), getTranslations("admin.banners")]);
+  const [banners, tree, t, previewLabels] = await Promise.all([
+    listAdminBanners(user, locale),
+    getAdminCategoryTree(locale),
+    getTranslations("admin.banners"),
+    loadBannerPreviewLabels(),
+  ]);
 
   let initialEditor: BannerEditorTarget = null;
   let missingEdit = false;
@@ -58,7 +64,7 @@ export default async function BannersPage({ params, searchParams }: Props) {
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} breadcrumbs={[{ label: t("title") }]} />
-      <BannersManager banners={banners} tree={tree} initialEditor={initialEditor} missingEdit={missingEdit} />
+      <BannersManager banners={banners} tree={tree} initialEditor={initialEditor} missingEdit={missingEdit} previewLabels={previewLabels} />
     </>
   );
 }

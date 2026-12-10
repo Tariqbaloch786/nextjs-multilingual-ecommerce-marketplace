@@ -8,6 +8,7 @@ import { redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { getSessionUser } from "@/lib/auth/session";
 import { googleAuthEnabled } from "@/lib/env";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 
 type SearchValue = string | string[] | undefined;
 
@@ -53,7 +54,7 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: "auth.login" });
-  return { title: t("pageTitle"), robots: { index: false, follow: false } };
+  return pageMetadata({ locale, path: "/login", title: t("pageTitle"), robots: "private" });
 }
 
 /**
